@@ -2,7 +2,7 @@
 
 DAA course project by Muhammad Jibran (24I-3134) and Alishba Nasir (24I-3176), section SE-C.
 
-A browser-based strategic racing game with three official circuits, a three-round championship, reproducible generated quick-race circuits, route exploration, resource recommendations and an Algorithm Lab. All algorithm implementations are hand-written TypeScript in `src/core`; the game, Lab and Node experiments reuse them.
+A browser-based strategic racing game with three official circuits, a three-round championship, reproducible generated quick-race circuits, route exploration, resource recommendations and an Algorithm Lab. The default game, Lab and Node experiments share the hand-written TypeScript algorithms in `src/core`. An optional Python workbench backend is described below.
 
 ## Install and run
 
@@ -22,6 +22,8 @@ npm run preview -- --host 127.0.0.1
 To rebuild from source, run `npm run build` first. On PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`. No backend or account is required. The game and season are stored in tab memory; export results before closing or reloading the tab.
 
 ## Play
+
+For the optional Python Algorithm Workbench backend, see [Python experiment](python/README.md). Start `npm run python:serve` alongside `npm run dev`, then select **Python experiment** under **Algorithm runtime**. The normal race remains on TypeScript.
 
 - Championship follows Grand Prix Raceway, Desert Canyon and City Grid. Continue from the dashboard; the champion appears after round three. Start new championship clears season scores and invalidates old prepared grids. Quick races never score season points.
 - Quick Race opens on Route Divide, a city map with branching districts in the North, East, South and West. With the default Balanced preset, A* takes each balanced street, the fixed-route opponent follows the authored main roads, the shortcut strategy uses designated shortcuts, and distance-only Dijkstra takes direct technical roads. Cars split repeatedly throughout each lap and meet at mandatory checkpoints. Their algorithms/strategies are labelled directly. Racing keeps the normal follow-car camera, instruments and minimap; Compare routes opens the map. Presets, fuel planning and closures can change route choices.

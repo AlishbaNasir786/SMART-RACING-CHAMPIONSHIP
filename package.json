@@ -16,6 +16,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "experiments": "tsx experiments/run.ts",
+    "python:serve": "python -m python.racing serve",
+    "python:test": "python -m unittest discover -s python/tests -v",
+    "python:compare": "tsx experiments/python-parity.ts",
+    "python:lab-check": "tsx experiments/python-lab-check.ts",
     "submission:check": "tsx experiments/submission-check.ts"
   },
   "dependencies": {
