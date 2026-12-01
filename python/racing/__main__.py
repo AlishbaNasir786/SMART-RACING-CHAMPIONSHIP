@@ -7,6 +7,7 @@ import sys
 
 from .api import execute_payload
 from .common import ALGORITHMS, NORMALIZATION, PRESETS
+from .sessions import race_sessions
 
 
 MAX_BODY_BYTES = 2_000_000
@@ -56,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             {
                 "error": {
                     "code": "not_found",
-                    "message": "Use /health or POST /run.",
+                    "message": "Use /health, POST /run or POST /race.",
                 }
             },
         )
@@ -71,6 +72,7 @@ class Handler(BaseHTTPRequestHandler):
             {
                 "status": "ok",
                 "runtime": "python",
+                "races": True,
                 "schemaVersion": 1,
                 "algorithms": ALGORITHMS,
                 "normalization": NORMALIZATION,
@@ -79,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self):
-        if self.path != "/run":
+        if self.path not in ("/run", "/race"):
             self.reply_not_found()
             return
 
@@ -93,7 +95,14 @@ class Handler(BaseHTTPRequestHandler):
 
             body = self.rfile.read(body_size)
             request = decode_json(body)
-            result = execute_payload(request)
+            if not isinstance(request, (dict, list)):
+                raise ValueError("Request must be a JSON object or algorithm batch.")
+            if self.path == "/race":
+                if not isinstance(request, dict):
+                    raise ValueError("Race request must be a JSON object.")
+                result = race_sessions.execute(request)
+            else:
+                result = execute_payload(request)
 
             # Check serialization before sending a successful HTTP status.
             encode_json(result)

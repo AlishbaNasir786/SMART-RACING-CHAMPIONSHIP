@@ -55,6 +55,12 @@ def reconstruct_route(graph, source, target, parents, total_cost):
     path.reverse()
     edge_ids.reverse()
 
+    return route_metrics(graph, path, edge_ids, total_cost)
+
+
+def route_metrics(graph, path, edge_ids, total_cost=0):
+    """Describe either a searched route or an opponent's stored route."""
+
     distance = 0
     travel_time = 0
     fuel_needed = 0

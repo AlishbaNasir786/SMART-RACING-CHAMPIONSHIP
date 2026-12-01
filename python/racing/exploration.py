@@ -1,13 +1,15 @@
 """Breadth-first and depth-first traversal of the selected circuit."""
 
+from collections import deque
+
 from .common import validate_integer
 from .graph import Graph
 
 
 def breadth_first_search(graph, source, recorder):
     """A queue visits nearby vertices first, giving minimum-edge parent paths."""
-    queue = [source]
-    next_index = 0
+    # Define the frontier queue and remember each discovered vertex.
+    frontier = deque([source])
     visited = {source}
     order = []
     parents = {}
@@ -16,10 +18,8 @@ def breadth_first_search(graph, source, recorder):
     recorder.count("visitedVertices")
     recorder.record_step("push", vertex=source)
 
-    while next_index < len(queue):
-        # An index avoids repeatedly shifting the whole list to remove its front.
-        current = queue[next_index]
-        next_index += 1
+    while frontier:
+        current = frontier.popleft()
         order.append(current)
         recorder.count("expandedVertices")
         recorder.record_step("visit", vertex=current)
@@ -35,7 +35,7 @@ def breadth_first_search(graph, source, recorder):
             visited.add(neighbor)
             parents[neighbor] = current
             parent_edges[neighbor] = edge["id"].removesuffix("~rev")
-            queue.append(neighbor)
+            frontier.append(neighbor)
             recorder.count("visitedVertices")
             recorder.count("relaxedEdges")
             recorder.record_step("push", vertex=neighbor, edge=parent_edges[neighbor])
