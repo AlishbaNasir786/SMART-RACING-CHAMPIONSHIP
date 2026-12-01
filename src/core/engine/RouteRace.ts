@@ -1,4 +1,5 @@
 import { EventProcessor } from '../events/EventProcessor';
+import { getCarProfile, type CarId } from '../cars';
 import type { EventWorld, RaceEventInput } from '../events/EventProcessor';
 
 /** Standalone route-driving contract. Shared game types/config remain unfrozen. */
@@ -17,7 +18,7 @@ export interface DrivingSetup {
   vertices: readonly DrivingVertex[];
   edges: readonly DrivingEdge[];
   start: number;
-  racers: readonly { id: number; name: string; isHuman: boolean; speed: number; route: readonly number[] }[];
+  racers: readonly { id: number; name: string; isHuman: boolean; speed: number; route: readonly number[]; carId?: CarId }[];
   config: {
     laps: number; fuelCapacity: number; initialNitro: number; nitroCapacity: number;
     nitroSeconds: number; nitroMultiplier: number; nitroFuelMultiplier: number;
@@ -146,6 +147,7 @@ export class RouteRace {
   private validateSetup(): void {
     const { config } = this.setup;
     for (const value of Object.values(config)) if (!Number.isFinite(value) || value < 0) throw new Error('Invalid driving configuration.');
+    for (const racer of this.setup.racers) if (racer.carId) getCarProfile(racer.carId);
     if (!Number.isInteger(config.laps) || config.laps < 1 || config.fuelCapacity <= 0 || config.timeLimit <= 0 || config.acceleration <= 0 || config.braking <= 0) throw new Error('Invalid race limits.');
     if (!Number.isInteger(config.nitroCapacity) || !Number.isInteger(config.initialNitro) || config.initialNitro > config.nitroCapacity || config.nitroMultiplier < 1 || config.nitroFuelMultiplier < 1) throw new Error('Invalid nitro configuration.');
     if (!this.setup.racers.length || new Set(this.setup.racers.map((racer) => racer.id)).size !== this.setup.racers.length || this.setup.racers.some((racer) => !Number.isFinite(racer.speed) || racer.speed <= 0)) throw new Error('Invalid racers.');
@@ -177,18 +179,20 @@ export class RouteRace {
     if (car.progress === 0 && car.fuel + 1e-9 < remainingFuel) { this.dnf(car, 'Insufficient fuel for the next road.'); return; }
     car.status = 'racing'; car.reason = undefined;
     const boosted = car.nitroUntil > this.time;
-    let target = definition.speed * (boosted ? this.setup.config.nitroMultiplier : 1) / (1 + 0.08 * (edge.difficulty - 1));
+    const profile = definition.carId ? getCarProfile(definition.carId) : undefined;
+    const baseSpeed = profile?.speed ?? definition.speed;
+    let target = baseSpeed * (boosted ? this.setup.config.nitroMultiplier : 1) / (1 + (profile?.difficultyPenalty ?? 0.08) * (edge.difficulty - 1));
     if (edge.speedCap !== undefined) target = Math.min(target, edge.speedCap);
     const route = definition.route;
     const from = this.vertices.get(car.routeIndex < 0 ? route[route.length - 2] : route[car.routeIndex])!;
     const at = this.vertices.get(route[car.routeIndex + 1])!;
     const next = this.vertices.get(route[(car.routeIndex + 2) % (route.length - 1)])!;
     const angle = Math.acos(Math.max(-1, Math.min(1, ((at.x - from.x) * (next.x - at.x) + (at.y - from.y) * (next.y - at.y)) / (Math.hypot(at.x - from.x, at.y - from.y) * Math.hypot(next.x - at.x, next.y - at.y)))));
-    const cornerSpeed = definition.speed * Math.max(0.3, 1 - angle / Math.PI * 0.8);
+    const cornerSpeed = baseSpeed * Math.max(0.3, 1 - angle / Math.PI * 0.8);
     const distanceLeft = edge.distance * (1 - car.progress);
     target = Math.min(target, Math.sqrt(cornerSpeed * cornerSpeed + 2 * this.setup.config.braking * distanceLeft));
     car.braking = car.speed > target + 1;
-    const acceleration = this.setup.config.acceleration * (boosted ? this.setup.config.nitroMultiplier : 1);
+    const acceleration = (profile?.acceleration ?? this.setup.config.acceleration) * (boosted ? this.setup.config.nitroMultiplier : 1);
     car.speed = Math.max(0, car.speed + Math.max(-this.setup.config.braking * dt, Math.min(acceleration * dt, target - car.speed)));
     const travel = Math.min(distanceLeft, car.speed * dt);
     const required = edge.fuelCost * travel / edge.distance * (1 + 0.1 * (edge.difficulty - 1)) * (boosted ? this.setup.config.nitroFuelMultiplier : 1);

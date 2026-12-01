@@ -1,0 +1,70 @@
+{
+  "id": "circuit-city-grid",
+  "name": "City Grid Circuit",
+  "description": "Urban grid with parallel avenues. Alternatives are calibrated so Balanced, Speed, Economy, Safety and Distance-only each pick a visibly distinct path through the city.",
+  "vertices": [
+    { "id": 0,  "x": 100, "y": 500, "type": "Start",        "active": true },
+    { "id": 1,  "x": 250, "y": 500, "type": "Checkpoint",   "checkpointOrder": 1,  "active": true },
+    { "id": 2,  "x": 400, "y": 500, "type": "Checkpoint",   "checkpointOrder": 2,  "active": true },
+    { "id": 3,  "x": 550, "y": 500, "type": "Checkpoint",   "checkpointOrder": 3,  "active": true },
+    { "id": 4,  "x": 700, "y": 500, "type": "Checkpoint",   "checkpointOrder": 4,  "active": true },
+    { "id": 5,  "x": 850, "y": 400, "type": "Checkpoint",   "checkpointOrder": 5,  "active": true },
+    { "id": 6,  "x": 850, "y": 250, "type": "Checkpoint",   "checkpointOrder": 6,  "active": true },
+    { "id": 7,  "x": 700, "y": 150, "type": "Checkpoint",   "checkpointOrder": 7,  "active": true },
+    { "id": 8,  "x": 550, "y": 150, "type": "Checkpoint",   "checkpointOrder": 8,  "active": true },
+    { "id": 9,  "x": 350, "y": 150, "type": "Checkpoint",   "checkpointOrder": 9,  "active": true },
+    { "id": 10, "x": 150, "y": 300, "type": "Checkpoint",   "checkpointOrder": 10, "active": true },
+    { "id": 11, "x": 300, "y": 620, "type": "FuelStation",  "active": true },
+    { "id": 12, "x": 650, "y": 620, "type": "NitroPickup",  "active": true },
+    { "id": 13, "x": 650, "y": 50,  "type": "FuelStation",  "active": true },
+    { "id": 14, "x": 250, "y": 80,  "type": "NitroPickup",  "active": true },
+    { "id": 15, "x": 550, "y": 650, "type": "DeadEnd",      "active": true },
+    { "id": 16, "x": 400, "y": 350, "type": "Intersection", "active": true },
+    { "id": 17, "x": 700, "y": 350, "type": "Intersection", "active": true }
+  ],
+  "edges": [
+    { "id": "cg-0-1",  "from": 0, "to": 1,  "distance": 150, "baseTime": 5,  "fuelCost": 4,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-1-2",  "from": 1, "to": 2,  "distance": 150, "baseTime": 5,  "fuelCost": 4,  "difficulty": 2, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-1-2-fast",  "from": 1, "to": 2,  "distance": 220, "baseTime": 1,  "fuelCost": 15, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-1-2-short", "from": 1, "to": 2,  "distance": 90,  "baseTime": 15, "fuelCost": 15, "difficulty": 5, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-1-2-eco",   "from": 1, "to": 2,  "distance": 440, "baseTime": 12, "fuelCost": 1,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-2-3",  "from": 2, "to": 3,  "distance": 150, "baseTime": 5,  "fuelCost": 4,  "difficulty": 2, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-3-4",  "from": 3, "to": 4,  "distance": 150, "baseTime": 5,  "fuelCost": 4,  "difficulty": 4, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-3-4-safe",  "from": 3, "to": 4,  "distance": 390, "baseTime": 35, "fuelCost": 5,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-3-4-short", "from": 3, "to": 4,  "distance": 90,  "baseTime": 18, "fuelCost": 18, "difficulty": 5, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-4-5",  "from": 4, "to": 5,  "distance": 180, "baseTime": 6,  "fuelCost": 5,  "difficulty": 2, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-4-5-fast",  "from": 4, "to": 5,  "distance": 240, "baseTime": 1,  "fuelCost": 15, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-5-6",  "from": 5, "to": 6,  "distance": 150, "baseTime": 5,  "fuelCost": 4,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-6-7",  "from": 6, "to": 7,  "distance": 180, "baseTime": 6,  "fuelCost": 5,  "difficulty": 2, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-7-8",  "from": 7, "to": 8,  "distance": 150, "baseTime": 5,  "fuelCost": 4,  "difficulty": 4, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-7-8-safe",  "from": 7, "to": 8,  "distance": 400, "baseTime": 36, "fuelCost": 5,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-7-8-short", "from": 7, "to": 8,  "distance": 90,  "baseTime": 18, "fuelCost": 18, "difficulty": 5, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-7-8-eco",   "from": 7, "to": 8,  "distance": 440, "baseTime": 13, "fuelCost": 1,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-8-9",  "from": 8, "to": 9,  "distance": 200, "baseTime": 6,  "fuelCost": 5,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-9-10", "from": 9, "to": 10, "distance": 250, "baseTime": 8,  "fuelCost": 6,  "difficulty": 2, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-10-0", "from": 10,"to": 0,  "distance": 206, "baseTime": 7,  "fuelCost": 5,  "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+
+    { "id": "cg-sc-1",  "from": 2,  "to": 16, "distance": 150, "baseTime": 3, "fuelCost": 6,  "difficulty": 4, "status": "Open", "directed": false, "isShortcut": true  },
+    { "id": "cg-sc-1b", "from": 16, "to": 4,  "distance": 335, "baseTime": 6, "fuelCost": 8,  "difficulty": 4, "status": "Open", "directed": false, "isShortcut": true  },
+    { "id": "cg-sc-2",  "from": 7,  "to": 17, "distance": 200, "baseTime": 4, "fuelCost": 7,  "difficulty": 4, "status": "Open", "directed": false, "isShortcut": true  },
+    { "id": "cg-sc-2b", "from": 17, "to": 9,  "distance": 403, "baseTime": 7, "fuelCost": 9,  "difficulty": 4, "status": "Open", "directed": false, "isShortcut": true  },
+
+    { "id": "cg-1-11",  "from": 1,  "to": 11, "distance": 130, "baseTime": 4, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-11-2",  "from": 11, "to": 2,  "distance": 156, "baseTime": 5, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-3-12",  "from": 3,  "to": 12, "distance": 156, "baseTime": 5, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-12-4",  "from": 12, "to": 4,  "distance": 130, "baseTime": 4, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-7-13",  "from": 7,  "to": 13, "distance": 111, "baseTime": 4, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-13-8",  "from": 13, "to": 8,  "distance": 141, "baseTime": 4, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-9-14",  "from": 9,  "to": 14, "distance": 122, "baseTime": 4, "fuelCost": 3, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-14-10", "from": 14, "to": 10, "distance": 241, "baseTime": 7, "fuelCost": 5, "difficulty": 1, "status": "Open", "directed": false, "isShortcut": false },
+    { "id": "cg-3-15",  "from": 3,  "to": 15, "distance": 150, "baseTime": 7, "fuelCost": 5, "difficulty": 3, "status": "Open", "directed": false, "isShortcut": false }
+  ]
+}

@@ -38,10 +38,12 @@ describe('application foundation', () => {
     fireEvent.click(navigation.getByRole('button', { name: /Track Explorer/ }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Track Explorer');
     fireEvent.click(navigation.getByRole('button', { name: /Algorithm Lab/ }));
-    expect(screen.getByRole('heading', { name: 'Binary min-heap' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Algorithm workbench/ })).toBeInTheDocument();
     fireEvent.click(navigation.getByRole('button', { name: /Championship/ }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Championship Dashboard');
     fireEvent.click(screen.getByRole('button', { name: /Championship setup/ }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Choose your machine.');
+    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Championship');
     expect(await screen.findByRole('button', { name: 'Start driving demo' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Start race', exact: true })).not.toBeInTheDocument();
@@ -73,6 +75,7 @@ describe('application foundation', () => {
   it('runs real heap operations, handles empty/invalid input and resets', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Open Algorithm Lab' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Binary heap', exact: true }));
     const input = screen.getByLabelText('Value to insert');
     fireEvent.change(input, { target: { value: '-5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Insert value' }));

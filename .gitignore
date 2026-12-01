@@ -10,3 +10,4 @@ coverage/
 experiments/results/*
 !experiments/results/.gitkeep
 *.log
+submission/

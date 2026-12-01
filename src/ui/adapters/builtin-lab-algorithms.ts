@@ -40,7 +40,7 @@ const heap: LabAlgorithm = {
     if (input.construction === 'insert') for (const value of values) { queue.push(value); snapshot('push', `Inserted ${value}.`); }
     while (!queue.isEmpty) { const value = queue.pop()!; output.push(value); snapshot('pop', `Extracted ${value}.`); }
     snapshot('done', 'The heap is empty.');
-    return { construction: input.construction, extracted: output.join(', '), count: output.length, note: 'This reuses MinHeap; it is not the pending championship Heap Sort implementation.' };
+    return { construction: input.construction, extracted: output.join(', '), count: output.length, note: 'This reuses the generic MinHeap shared by routing and race-event scheduling.' };
   },
 };
 

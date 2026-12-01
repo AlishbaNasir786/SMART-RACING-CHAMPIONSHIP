@@ -1,7 +1,9 @@
-import { projectCar } from '../map/map-model';
+import { raceBounds, layoutRaceCars } from './race-layout';
+import { drawRouteOverlay } from './route-overlay';
 import type { RaceViewState } from '../../adapters/race-view';
+import { layoutMapWatermarks } from '../map/map-watermarks';
 
-export interface RaceCamera { mode: 'follow' | 'overview'; carId: number; zoom: number; labels: boolean; reducedMotion: boolean }
+export interface RaceCamera { mode: 'follow' | 'overview'; carId: number; zoom: number; labels: boolean; reducedMotion: boolean; routes?: boolean }
 export interface SceneCache { angles: Map<number, number>; time: number }
 
 function line(ctx: CanvasRenderingContext2D, x: number, y: number, endX: number, endY: number, width: number, color: string) {
@@ -13,7 +15,7 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 /** Detailed code-native racing car, nose points right. No bitmap assets needed. */
-export function drawRacingCar(ctx: CanvasRenderingContext2D, color: string, braking: boolean, boosting: boolean, clock: number, id: number) {
+export function drawRacingCar(ctx: CanvasRenderingContext2D, color: string, braking: boolean, boosting: boolean, clock: number, id: number, secondaryColor?: string) {
   ctx.save();
   ctx.shadowColor = '#000a'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
   rounded(ctx, -18, -7, 37, 14, 6, '#070c10');
@@ -40,18 +42,24 @@ export function drawRacingCar(ctx: CanvasRenderingContext2D, color: string, brak
   ctx.fillStyle = '#f4e8c1'; ctx.beginPath(); ctx.arc(-1, 0, 2.2, 0, Math.PI * 2); ctx.fill();
   line(ctx, 6, 0, 15, 0, 1.5, '#f8ffffaa');
   line(ctx, -13, -4.5, -6, -4.5, 1, '#faffff88');
+  if (secondaryColor) {
+    line(ctx, 6, 0, 17, 0, 2.4, secondaryColor);
+    line(ctx, -13, -5, -5, -5, 1.4, secondaryColor);
+    line(ctx, -13, 5, -5, 5, 1.4, secondaryColor);
+  }
   if (braking) { ctx.shadowColor = '#ff263a'; ctx.shadowBlur = 5; rounded(ctx, -20.5, -2, 2, 4, 0.5, '#ff334b'); }
   ctx.restore();
 }
 
 export function drawRaceScene(ctx: CanvasRenderingContext2D, width: number, height: number, state: RaceViewState, camera: RaceCamera, cache: SceneCache) {
   const vertices = new Map(state.track.vertices.map((vertex) => [vertex.id, vertex]));
-  const target = state.cars.find((car) => car.id === camera.carId) ?? state.cars[0];
-  const point = target ? projectCar(state.track, { ...target, laneOffset: 0 }) : null;
-  const follow = camera.mode === 'follow' && point;
-  const scale = (follow ? Math.min(width / 510, height / 390) : Math.min(width / 990, height / 610)) * camera.zoom;
-  const cx = follow ? point.x : 460;
-  const cy = follow ? point.y : 270;
+  const poses = layoutRaceCars(state);
+  const target = poses.find(pose => pose.car.id === camera.carId) ?? poses[0];
+  const bounds = raceBounds(state.track, 85);
+  const follow = camera.mode === 'follow' && target;
+  const scale = (follow ? Math.min(width / 510, height / 390) : Math.min(width / bounds.width, height / bounds.height)) * camera.zoom;
+  const cx = follow ? target.x : bounds.cx;
+  const cy = follow ? target.y : bounds.cy;
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = '#27272b'; ctx.fillRect(0, 0, width, height);
   ctx.save(); ctx.translate(width / 2, height / 2); ctx.scale(scale, scale); ctx.translate(-cx, -cy);
@@ -70,6 +78,13 @@ export function drawRaceScene(ctx: CanvasRenderingContext2D, width: number, heig
     const y = 270 + Math.sin(angle) * (255 + index % 3 * 19);
     ctx.fillStyle = '#101f2244'; ctx.beginPath(); ctx.arc(x + 4, y + 5, 9, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = ['#1d392b', '#365d39', '#284b30'][index % 3]; ctx.beginPath(); ctx.arc(x, y, 8 + index % 4, 0, Math.PI * 2); ctx.fill();
+  }
+  // District names remain decorative ground markings.
+  if (camera.labels) {
+    ctx.save(); ctx.textAlign = 'center';
+    ctx.fillStyle = '#d4d4dc18'; ctx.font = `700 ${16 / scale}px "Segoe UI",sans-serif`;
+    for (const annotation of state.track.annotations ?? []) ctx.fillText(annotation.label, annotation.x, annotation.y);
+    ctx.restore();
   }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const roads = state.track.roads.flatMap((road) => {
@@ -90,8 +105,17 @@ export function drawRaceScene(ctx: CanvasRenderingContext2D, width: number, heig
   for (const road of roads) {
     const { a, b, roadWidth } = road;
     ctx.lineCap = 'butt'; ctx.setLineDash([6, 12]); line(ctx, a.x, a.y, b.x, b.y, 0.8, '#bdc0af77'); ctx.setLineDash([]); ctx.lineCap = 'round';
+    const heading = Math.atan2(b.y - a.y, b.x - a.x);
+    if (Math.hypot(b.x - a.x, b.y - a.y) > 55) for (const direction of road.directed ? [1] : [1, -1]) {
+      const at = direction === 1 ? 0.58 : 0.42;
+      const offset = (road.shortcut ? 7 : 10) * direction;
+      ctx.save(); ctx.translate(a.x + (b.x - a.x) * at - Math.sin(heading) * offset, a.y + (b.y - a.y) * at + Math.cos(heading) * offset);
+      ctx.rotate(heading + (direction === -1 ? Math.PI : 0));
+      ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3); ctx.closePath(); ctx.fillStyle = '#dce3e566'; ctx.fill(); ctx.restore();
+    }
     if (road.status !== 'open') {
-      const x = (a.x + b.x) / 2; const y = (a.y + b.y) / 2;
+      const at = road.status === 'blocked' ? road.closureProgress ?? 0.5 : 0.5;
+      const x = a.x + (b.x - a.x) * at; const y = a.y + (b.y - a.y) * at;
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
       if (road.status === 'blocked') {
         rounded(ctx, -4, -roadWidth / 2, 8, roadWidth, 2, '#eaa66a');
@@ -100,6 +124,7 @@ export function drawRaceScene(ctx: CanvasRenderingContext2D, width: number, heig
       ctx.restore();
     }
   }
+  if (camera.routes) drawRouteOverlay(ctx, state, camera.carId);
   // Start gantry, chequered line and pit-styled grandstand.
   const start = state.track.vertices.find((vertex) => vertex.kind === 'start');
   if (start) {
@@ -109,40 +134,65 @@ export function drawRaceScene(ctx: CanvasRenderingContext2D, width: number, heig
     rounded(ctx, 65, 420, 90, 28, 3, '#5b6970');
     for (let row = 0; row < 4; row++) line(ctx, 69, 424 + row * 6, 150, 424 + row * 6, 2, row % 2 ? '#8d9d92' : '#c2c6ab');
   }
+  // Place faint references on clear ground, after asphalt so they cannot be erased.
+  if (camera.labels) {
+    const watermarkSize = camera.mode === 'overview' ? Math.min(28, 14 / scale) : 20;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#d4d4dc66';
+    ctx.font = `800 ${watermarkSize}px "Segoe UI",sans-serif`;
+    for (const mark of layoutMapWatermarks(state.track, watermarkSize)) ctx.fillText(mark.text, mark.x, mark.y);
+    ctx.restore();
+  }
   if (camera.labels) for (const vertex of state.track.vertices) {
-    if (vertex.kind === 'checkpoint') {
-      ctx.save(); ctx.translate(vertex.x, vertex.y); ctx.fillStyle = '#efeff3'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(vertex.checkpointOrder).padStart(2, '0'), 0, -31); ctx.restore();
-    } else if (vertex.kind === 'fuel' || vertex.kind === 'nitro') {
+    if (vertex.kind === 'fuel' || vertex.kind === 'nitro') {
       rounded(ctx, vertex.x - 9, vertex.y - 9, 18, 18, 4, vertex.active === false ? '#53635c' : '#d4d4dc');
       ctx.fillStyle = '#242428'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillText(vertex.kind === 'fuel' ? 'F' : 'N', vertex.x, vertex.y + 3);
     }
   }
   const dt = state.clock - cache.time;
-  for (const car of state.cars) {
-    const pose = projectCar(state.track, { ...car, laneOffset: 0 }); if (!pose) continue;
+  // Paint the focused car last; crowded cars already have separate positions.
+  for (const pose of [...poses].sort((a, b) => Number(a.car.id === camera.carId) - Number(b.car.id === camera.carId))) {
+    const car = pose.car;
     const previous = cache.angles.get(car.id) ?? pose.angle;
     const delta = ((pose.angle - previous + 540) % 360) - 180;
-    const angle = camera.reducedMotion || dt <= 0 || dt > 0.3 ? pose.angle : previous + delta * Math.min(1, dt * 18);
+    // A return trip must face its new direction immediately, rather than
+    // appearing to drive backwards during a smoothed 180-degree rotation.
+    const angle = camera.reducedMotion || dt <= 0 || dt > 0.3 || Math.abs(delta) > 120 ? pose.angle : previous + delta * Math.min(1, dt * 18);
     cache.angles.set(car.id, angle);
-    const radians = angle * Math.PI / 180;
-    pose.x -= Math.sin(radians) * (car.laneOffset ?? 0); pose.y += Math.cos(radians) * (car.laneOffset ?? 0);
-    ctx.save(); ctx.translate(pose.x, pose.y); ctx.rotate(angle * Math.PI / 180);
-    ctx.scale(0.78, 0.78);
-    drawRacingCar(ctx, car.color, Boolean(car.braking), Boolean(car.boosting), camera.reducedMotion ? 0 : state.clock, car.id); ctx.restore();
-    if (camera.labels) {
-      ctx.font = 'bold 8px "Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#182822'; ctx.strokeText(car.label, pose.x, pose.y - 22); ctx.fillStyle = '#f4f4f6'; ctx.fillText(car.label, pose.x, pose.y - 22);
-    }
+    ctx.save(); ctx.translate(pose.x, pose.y); ctx.rotate(angle * Math.PI / 180); ctx.scale(pose.scale, pose.scale);
+    drawRacingCar(ctx, car.color, Boolean(car.braking) && !car.refueling, Boolean(car.boosting) && !car.refueling, camera.reducedMotion ? 0 : state.clock, car.id, car.secondaryColor); ctx.restore();
+  }
+  // Algorithm identities stay on the cars, independently of optional map labels.
+  for (const pose of poses) {
+    ctx.font = `bold ${camera.mode === 'overview' ? 10 / scale : 9}px "Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#182822'; ctx.strokeText(pose.car.label, pose.x, pose.y - 22);
+    ctx.fillStyle = pose.car.color; ctx.fillText(pose.car.label, pose.x, pose.y - 22);
   }
   cache.time = state.clock;
   ctx.restore();
   // Low-cost minimap, fixed to the viewport, independent of the follow camera.
-  const miniWidth = Math.min(170, width * 0.28); const miniHeight = miniWidth * 0.59;
-  const miniX = width - miniWidth - 17; const miniY = height - miniHeight - 17;
+  const miniWidth = Math.min(170, width * 0.28), miniHeight = Math.min(120, height * 0.25);
+  const miniX = width - miniWidth - 17, miniY = height - miniHeight - 17;
   rounded(ctx, miniX, miniY, miniWidth, miniHeight, 8, '#101014e8');
-  ctx.save(); ctx.translate(miniX + 5, miniY + 3); ctx.scale((miniWidth - 10) / 920, (miniHeight - 6) / 540); ctx.lineCap = 'round';
+  const miniScale = Math.min((miniWidth - 12) / bounds.width, (miniHeight - 12) / bounds.height);
+  ctx.save(); ctx.translate(miniX + miniWidth / 2, miniY + miniHeight / 2); ctx.scale(miniScale, miniScale); ctx.translate(-bounds.cx, -bounds.cy); ctx.lineCap = 'round';
   for (const road of state.track.roads) {
-    const a = vertices.get(road.from); const b = vertices.get(road.to); if (a && b) line(ctx, a.x, a.y, b.x, b.y, 8, road.status === 'blocked' ? '#d57b62' : '#93939c');
+    const a = vertices.get(road.from), b = vertices.get(road.to);
+    if (a && b) line(ctx, a.x, a.y, b.x, b.y, 6, road.status === 'blocked' ? '#d57b62' : '#93939c');
   }
-  for (const car of state.cars) { const position = projectCar(state.track, car); if (position) { ctx.fillStyle = car.color; ctx.beginPath(); ctx.arc(position.x, position.y, car.id === camera.carId ? 13 : 9, 0, Math.PI * 2); ctx.fill(); } }
+  if (camera.routes) drawRouteOverlay(ctx, state, camera.carId, true);
+  // Use screen-space marker sizes and offsets so a pack remains visible even
+  // when its cars are too close to separate at minimap scale.
   ctx.restore();
+  const markers: { x: number; y: number }[] = [];
+  for (const pose of poses) {
+    const anchorX = miniX + miniWidth / 2 + (pose.anchorX - bounds.cx) * miniScale;
+    const anchorY = miniY + miniHeight / 2 + (pose.anchorY - bounds.cy) * miniScale;
+    let x = anchorX, y = anchorY;
+    for (let step = 0; markers.some(other => Math.hypot(other.x - x, other.y - y) < 8); step++) {
+      const angle = step * 2.39996, radius = 5 * Math.sqrt(step + 1);
+      x = anchorX + Math.cos(angle) * radius; y = anchorY + Math.sin(angle) * radius;
+    }
+    markers.push({ x, y });
+    ctx.fillStyle = pose.car.color; ctx.beginPath(); ctx.arc(x, y, pose.car.id === camera.carId ? 4 : 3, 0, Math.PI * 2); ctx.fill();
+  }
 }

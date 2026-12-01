@@ -1,22 +1,26 @@
 import { useRaceController } from '../../hooks/useRaceController';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatRaceTime } from '../../adapters/race-view';
 import type { RaceDriver, RaceViewState } from '../../adapters/race-view';
 import { RaceScene } from '../../components/racing/RaceScene';
+import { CarRouteHistory } from '../../components/racing/CarRouteHistory';
 import { ResourceGauge } from '../../components/common/ResourceGauge';
 import { useRaceAudio } from '../../hooks/useRaceAudio';
-import type { AudioPerspective } from '../../audio/race-sound-state';
 
-export function RaceSession({ driver, showLabels, onViewResults, onComplete, onRestart }: { driver: RaceDriver; showLabels: boolean; onViewResults: () => void; onComplete?: (state: RaceViewState) => void; onRestart?: () => void }) {
+export function RaceSession({ driver, showLabels, onViewResults, onComplete, onRestart, onRaceAudioActive }: { driver: RaceDriver; showLabels: boolean; onViewResults: () => void; onComplete?: (state: RaceViewState) => void; onRestart?: () => void; onRaceAudioActive?: (active: boolean) => void }) {
   const control = useRaceController(driver);
   const state = control.state;
-  const [perspective, setPerspective] = useState<AudioPerspective>({ carId: null, overview: false });
-  const sound = useRaceAudio(state, control.playing, perspective);
+  const sound = useRaceAudio(state, control.playing);
   const player = state?.cars.find((car) => car.isHuman);
   const replay = driver.kind === 'replay';
   const complete = state?.phase === 'finished';
+  const raceActive = control.playing && state?.phase === 'running' && player?.status !== 'finished' && player?.status !== 'dnf';
+  useEffect(() => {
+    onRaceAudioActive?.(raceActive);
+    return () => onRaceAudioActive?.(false);
+  }, [raceActive, onRaceAudioActive]);
   const demo = driver.kind === 'demo';
-  const nitroAvailable = !replay && Boolean(driver.activateNitro) && control.playing && state?.phase === 'running' && Boolean(player && player.status === 'racing' && player.nitro > 0 && !player.boosting);
+  const nitroAvailable = !replay && Boolean(driver.activateNitro) && control.playing && state?.phase === 'running' && Boolean(player && player.status === 'racing' && player.nitro > 0 && !player.boosting && !player.refueling);
   const nitroHint = replay ? 'Nitro cannot be activated in a recorded preview.'
     : !driver.activateNitro ? 'Nitro control is unavailable for this session.'
     : complete ? 'Session complete. Restart to race again.'
@@ -25,6 +29,7 @@ export function RaceSession({ driver, showLabels, onViewResults, onComplete, onR
     : state?.phase === 'ready' ? 'Start the race to use nitro.'
     : !control.playing ? 'Resume the race to use nitro.'
     : state?.phase === 'countdown' ? 'Wait for the starting lights to go out.'
+    : player.refueling ? 'Wait for refueling to finish before using nitro.'
     : player.boosting ? 'Boost is active. Wait for it to finish before using another charge.'
     : player.status === 'waiting' ? 'Nitro is unavailable while your car is waiting for recovery.'
     : 'Click Activate nitro, or focus the track and press N. Boosting uses extra fuel.';
@@ -60,23 +65,27 @@ export function RaceSession({ driver, showLabels, onViewResults, onComplete, onR
             <label htmlFor="race-volume">Master volume</label>
             <input id="race-volume" type="range" min={0} max={100} value={sound.volume} onChange={(event) => sound.setVolume(Number(event.target.value))} />
             <output htmlFor="race-volume">{sound.volume}%</output>
-            <span className="audio-caption">{state.cars.length} cars · spatial race mix</span>
+            <span className="audio-caption">Race soundtrack - race.mp3</span>
             <a className="audio-credits" href={`${import.meta.env.BASE_URL}audio/CREDITS.txt`} target="_blank" rel="noreferrer">Sound credits</a>
           </div>
           {sound.error && <p className="audio-error" role="status">{sound.error} Racing is available without sound.</p>}
           {!sound.enabled && !sound.error && state.phase === 'ready' && <p className="audio-start-hint">Sound starts with the race. Use M or the sound button to mute.</p>}
-          <RaceScene state={state} playing={control.playing} showLabels={showLabels} onTogglePause={() => { if (!complete && !control.error) { if (control.playing) control.pause(); else startRace(); } }} onNitro={control.activateNitro} nitroAvailable={nitroAvailable} onToggleSound={() => { void sound.toggle(); }} onPerspectiveChange={setPerspective} />
+          <RaceScene state={state} playing={control.playing} showLabels={showLabels} onTogglePause={() => { if (!complete && !control.error) { if (control.playing) control.pause(); else startRace(); } }} onNitro={control.activateNitro} nitroAvailable={nitroAvailable} onToggleSound={() => { void sound.toggle(); }} />
           <div className="playback-controls">
             <button className="button primary" disabled={complete || Boolean(control.error)} onClick={control.playing ? control.pause : startRace}>{control.playing ? 'Pause session' : state.phase === 'ready' ? replay ? 'Play preview' : 'Start race' : 'Resume session'}</button>
             <button className="button secondary" onClick={() => { onRestart?.(); control.restart(); }}>Restart session</button>
+            <div className="replay-speed"><label htmlFor="race-speed">{replay ? 'Replay speed' : 'Race speed'}</label><select id="race-speed" value={control.speed} onChange={(event) => control.setSpeed(Number(event.target.value))}><option value={1}>1×</option><option value={1.5}>1.5×</option><option value={2}>2×</option>{replay && <option value={4}>4×</option>}</select></div>
             {complete && <button className="button primary" onClick={onViewResults}>{replay ? 'View preview results' : 'View race results'}</button>}
           </div>
-          {replay && driver.seek && <div className="replay-seek"><label htmlFor="race-seek">Preview timeline <span>{formatRaceTime(state.clock)} / {formatRaceTime(driver.duration ?? 0)}</span></label><input id="race-seek" type="range" min={0} max={driver.duration ?? 0} step={1} value={state.clock} onChange={(event) => control.seek(Number(event.target.value))} /><div className="replay-speed"><label htmlFor="race-speed">Replay speed</label><select id="race-speed" value={control.speed} onChange={(event) => control.setSpeed(Number(event.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></div></div>}
+          {replay && driver.seek && <div className="replay-seek"><label htmlFor="race-seek">Preview timeline <span>{formatRaceTime(state.clock)} / {formatRaceTime(driver.duration ?? 0)}</span></label><input id="race-seek" type="range" min={0} max={driver.duration ?? 0} step={1} value={state.clock} onChange={(event) => control.seek(Number(event.target.value))} /></div>}
         </section>
-        <section className="panel race-event-panel"><div className="panel-heading"><h2>Race event feed</h2><span className="small-text">{state.events.length} updates</span></div><ol className="race-events">{state.events.length ? state.events.map((event) => <li key={event.id}><time>{formatRaceTime(event.time)}</time><span>{event.message}</span></li>) : <li className="small-text">No events yet.</li>}</ol></section>
+        <div className="race-history-layout">
+          <section className="panel race-event-panel"><div className="panel-heading"><h2>Race event feed</h2><span className="small-text">{state.events.length} updates</span></div><ol className="race-events">{state.events.length ? state.events.map((event) => <li key={event.id}><time>{formatRaceTime(event.time)}</time><span>{event.message}</span></li>) : <li className="small-text">No events yet.</li>}</ol></section>
+          <CarRouteHistory state={state} />
+        </div>
       </div>
       <aside className="race-sidebar">
-        <section className="panel inspector"><p className="eyebrow">YOUR RESOURCES</p><h2>{player?.label ?? 'Player unavailable'}</h2>
+        <section className="panel inspector"><p className="eyebrow">YOUR RESOURCES{player?.carModel ? ` / ${player.carModel}` : ''}</p><h2>{player?.label ?? 'Player unavailable'}</h2>
           <ResourceGauge label="Fuel" value={player?.fuel ?? NaN} maximum={player?.fuelCapacity ?? 0} unit="units" />
           <ResourceGauge label="Nitro" value={player?.nitro ?? NaN} maximum={player?.nitroCapacity ?? 0} unit="charges" />
           <button className="button secondary nitro-button" aria-describedby="nitro-help" disabled={!nitroAvailable} onClick={control.activateNitro}>{player?.boosting ? 'Nitro engaged' : 'Activate nitro'}</button>

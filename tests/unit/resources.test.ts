@@ -89,7 +89,7 @@ describe('Resource Algorithms: 0/1 Knapsack DP, Greedy, Refuelling DP (Alishba)'
 
   it('runs Refuelling DP to compute minimum stop-time', () => {
     // 2 stations, leg costs: [400, 300], startFuel: 500 (in discrete tenths)
-    const plan = refuellingDP(2, [400, 300], 500);
+    const plan = refuellingDP(2, [400, 300, 0], 500);
     expect(plan.feasible).toBe(true);
     expect(plan.buyAmounts.length).toBe(2);
   });

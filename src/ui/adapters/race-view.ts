@@ -1,7 +1,10 @@
 import type { TrackMapData, MapCar } from '../components/map/map-model';
+import type { EngineRoadTraversal, EngineRouteChange } from '../../core/engine/RaceEngine';
 
 /** Presentation contracts only. Core game records/configuration remain shared work. */
 export interface RacerView extends MapCar {
+  carModel?: string;
+  secondaryColor?: string;
   isHuman: boolean;
   position: number;
   status: 'racing' | 'finished' | 'dnf' | 'waiting';
@@ -17,7 +20,14 @@ export interface RacerView extends MapCar {
   gear?: number;
   braking?: boolean;
   boosting?: boolean;
+  refueling?: boolean;
+  refuelRemaining?: number;
   finishTime?: number | null;
+  /** Actual engine plan, including directed ~rev traversal IDs, from the current road onward. */
+  plannedEdges?: readonly string[];
+  routingLabel?: string;
+  routeHistory?: readonly EngineRoadTraversal[];
+  routeChanges?: readonly EngineRouteChange[];
 }
 
 export interface RaceViewState {

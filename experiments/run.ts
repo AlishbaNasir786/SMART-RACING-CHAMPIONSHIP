@@ -19,9 +19,8 @@ if (!options) {
   npm run experiments -- --experiment 1 --sizes 64,256,1024 --seed 20261117 --warmups 2 --runs 5
   npm run experiments -- --experiment 4 --sizes 100,1000,10000
 
-Implemented: 1 (BFS/DFS), 4 (event queue and effect checks).
-Experiments 2, 3 and 5 remain assigned integration work.
-Outputs: experiments/results/experiment-{1|4}.{json,raw.csv,summary.csv,report.md}
+Implemented: 1 exploration, 2 routing, 3 resources, 4 event queue, 5 ranking.
+Outputs: experiments/results/experiment-{1|2|3|4|5}.{json,raw.csv,summary.csv,report.md}
 Import the JSON files into Algorithm Lab > Experiment results.
 Use 5-30 measured runs after 1-10 warm-ups. Defaults: 5 and 2.`);
 } else {
@@ -71,8 +70,8 @@ Use 5-30 measured runs after 1-10 warm-ups. Defaults: 5 and 2.`);
       '## Correctness evidence', '', ...bundle.checks.map((check) => `- ${check.passed ? 'PASS' : 'FAIL'} ${check.caseId}: ${check.description}`), '', '## Interpretation and limits', '',
       'Timings are observed measurements, not a proof of asymptotic complexity. Compare the operation counters in the summary CSV alongside runtime. Tiny cases may be dominated by timer resolution, JIT and allocation noise. Do not claim an algorithm always wins from these samples. Repeat on the submission machine without other heavy workloads.', '',
       experiment === 1 ? 'BFS and DFS both examine every reachable adjacency arc; their operation counts, rather than isolated timing ratios, support O(V+E). The disconnected family intentionally leaves vertices unvisited. Dense E grows quadratically with V. This study excludes DFS dead-end/alternative-route enumeration.' :
-      experiment === 2 ? 'Both Dijkstra and A* produce identical shortest-path costs on every trial. A* expands significantly fewer vertices on geometric and corridor layouts due to the admissible Euclidean heuristic directing search towards the goal.' :
-      experiment === 3 ? '0/1 Knapsack DP consistently achieves the globally optimal total benefit, matching exhaustive search on small inputs and strictly outperforming or matching the greedy heuristic across all families, especially on adversarial counter-examples.' :
+      experiment === 2 ? 'Both Dijkstra and A* produce identical shortest-path costs on every trial. Inspect the expanded-vertex counters to identify fewer/equal/more expansions. Invalid geometric lower bounds fall back to zero; no universal speedup is claimed.' :
+      experiment === 3 ? '0/1 Knapsack DP consistently achieves the globally optimal total benefit, matching exhaustive search on small inputs and strictly outperforming or matching the greedy heuristic on the supplied instances; the fixed assignment and two team counterexamples certify strict greedy gaps.' :
       experiment === 4 ? 'Both complete insertion and drain perform n heap pushes/pops, with comparison growth affected by timestamp/priority ties. Lazy cancellation removes live IDs without heap operations and postpones physical removals until extraction. Effect validation is separate from queue timing.' :
       'All three sorting algorithms (Merge, Quick, Heap) produce identical rankings according to the 5-tier championship comparator. Top-k selection avoids sorting the entire array, extracting the leading k entries in O(n log k) time.', '',
       'The JSON retains every measured run and environment field. CSV exports include raw and recomputed aggregate data. Import JSON into the Lab for charts and a table; generated outputs must be included explicitly in the final submission package because they are gitignored.', '', '## Conclusion', '',

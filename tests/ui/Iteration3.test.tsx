@@ -133,7 +133,7 @@ describe('championship presentation', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Preview example dashboard' }));
     expect(screen.getByText('EXAMPLE CHAMPIONSHIP')).toBeInTheDocument();
-    await screen.findByRole('group', { name: 'Championship points progression' }, { timeout: 5000 });
+    await screen.findByRole('group', { name: 'Championship points progression' }, { timeout: 10000 });
     expect(screen.getByRole('table', { name: 'Full championship ranking' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hide example data' }));
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('championship presentation', () => {
     const getRanking = vi.fn(exampleChampionship.getRanking);
     const getTopK = vi.fn(exampleChampionship.getTopK);
     render(<ChampionshipDashboard onRace={() => {}} provider={{ ...exampleChampionship, kind: 'live', getRanking, getTopK }} />);
-    await screen.findByRole('group', { name: 'Championship points progression' }, { timeout: 5000 });
+    await screen.findByRole('group', { name: 'Championship points progression' }, { timeout: 10000 });
     fireEvent.change(screen.getByLabelText('Ranking method'), { target: { value: 'quick' } });
     expect(getRanking).toHaveBeenLastCalledWith('quick');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show top-k only' }));

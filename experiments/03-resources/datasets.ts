@@ -5,7 +5,7 @@
 import type { ResourceItem } from '../../src/core/types';
 import { random } from '../shared/random';
 
-export const resourceFamilies = ['uncorrelated', 'strongly-correlated', 'counter-example'] as const;
+export const resourceFamilies = ['uncorrelated', 'strongly-correlated', 'counter-example', 'assignment', 'team-trap', 'team-granularity'] as const;
 export type ResourceFamily = typeof resourceFamilies[number];
 
 export interface ResourceDataset {
@@ -22,6 +22,17 @@ export function resourceDataset(size: number, family: ResourceFamily, seed: numb
 
   const baseBudget = Math.max(50, size * 15);
 
+  if (['assignment', 'team-trap', 'team-granularity'].includes(family)) {
+    const definitions: Record<string, { budget: number; costs: number[]; benefits: number[] }> = {
+      assignment: { budget: 10, costs: [6, 5, 5], benefits: [30, 24, 24] },
+      'team-trap': { budget: 100, costs: [51, 50, 50], benefits: [60, 55, 55] },
+      'team-granularity': { budget: 12, costs: [7, 6, 6], benefits: [14, 11, 11] },
+    };
+    const definition = definitions[family];
+    for (let i = 0; i < size; i++) items.push({ id: `item-${i + 1}`, label: `Item ${i + 1}`,
+      cost: definition.costs[i] ?? definition.budget + 1, benefit: definition.benefits[i] ?? 0 });
+    return { items, budget: definition.budget, size, family, seed };
+  }
   if (family === 'counter-example') {
     // Classic counter-example where Greedy fails:
     // Item 1: cost = B/2 + 1, benefit = 1.05 * (B/2 + 1) -> ratio ~ 1.05

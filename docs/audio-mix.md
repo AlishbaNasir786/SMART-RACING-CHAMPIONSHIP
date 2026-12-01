@@ -1,19 +1,19 @@
-# Formula engine race audio
+# App and race audio
 
-The race uses two formula engine loops from Speed Dreams: `renault-v10.wav` and `v8_formula.wav`, plus a recorded tyre loop. Each racer has an independent engine voice, with alternating V10/V8 sound banks, small pitch variations and different loop offsets. These are simulator sound assets, rather than recordings of four real F1 teams. The V8 source is a GT recording adapted by the upstream project into a formula loop.
+The app plays only the supplied MP3 recordings. Generated engine, tyre, wind, nitro, refueling, countdown and finish sounds are disconnected from runtime playback; no AudioContext or generated car voices are created. Older synthesis modules/assets remain as inactive source material with their credits.
 
-Playback speed is RPM divided by the loop's estimated reference RPM (6150 for the V10, 7750 for the V8), based on its crank/firing harmonic spectrum. This replaces the generic pitch offset and half-speed bass duplication. Upper engine harmonics remain audible; tyre, wind and nitro layers sit below the engines.
+## Background music
 
-The driving demo now presents an eight-speed gearbox with a 14500 RPM shift point, launch clutch revs, RPM drops on upshift and hysteresis on downshift. Top gear no longer repeatedly resets revs across arbitrary speed bands. This is presentation telemetry for the supplied-route demo; core racing rules and shared configuration are unchanged. Each car's gear change schedules a short torque cut; a braking downshift adds a brief rev blip. The dashboard uses the same RPM values and redline.
+`public/audio/main.mp3` is an unchanged copy of the user's full `main.mp3`. It plays from beginning to end and loops across screens. The header slider controls 0-100% volume, initially 18%. Mute/resume preserves position. The small restart icon beside the music button rewinds the same player to the beginning and starts playback, preserving the selected volume and racing fade. If browser autoplay is blocked, the first click or keypress unlocks playback.
 
-The selected camera car is the audio listener. Nearby rivals stay audible, distant cars fade and lose high frequencies, and horizontal separation controls stereo position. Relative distance changes produce bounded Doppler shifts. Changing camera resets motion history to avoid a false pitch swoop. Circuit view uses a balanced field mix. Cars finishing or retiring fade individually while the remaining field continues.
+When racing begins after GO, background music fades to zero over 800 ms so only the race recording is audible. It continues silently at the same position while the race is active. Pausing, finishing, receiving DNF or leaving the race restores the latest chosen music level over 800 ms. Adjusting its slider during a race does not override the zero-volume racing mix, and restoration never unmutes an explicitly muted player. Fade timers are cancelled when interrupted or unmounted.
 
-Sound unlocks on Start race. Pause and mute suspend playback; explicit mute survives resume and restart. Samples load once per session, failed loads can be retried, and muting during loading prevents delayed automatic playback. Leaving the race aborts pending loads, stops sources and closes the audio context.
+## Race recording
 
-## Assets and attribution
+`public/audio/race.mp3` is an unchanged copy of the user's race recording. One HTML audio element streams it per race session, avoiding decoding the entire file into memory. Start/Resume/Enable sound unlock it silently during the gesture; audible playback begins only in the running phase after GO. It pauses with the session, race mute and refueling; resuming preserves position. New races, restarts, finished sessions and rewinds reset it to zero. The player's finish or DNF also stops it. It loops while racing and uses the race Master volume slider, initially 20%. An explicit race mute survives pause and restart. Leaving the session releases the stream.
 
-See [CREDITS.txt](../public/audio/CREDITS.txt) for source URLs, authors, licenses and original hashes. The V10 adaptation retains the upstream Free Art License; the V8 is CC0; the tyre recording is CC BY 3.0. Formula processing removes DC offset, normalizes levels and applies an 8ms seam crossfade. Upstream declarations and the Free Art License text ship with the assets. All recordings load locally; no external audio service is needed during a race.
+## Assets and verification
 
-## Verification
+Run `python experiments/build-background-audio.py` to copy both original recordings and verify their SHA-256 hashes. No cutting, transcoding or FFmpeg is required. Original attribution information and legacy licenses are recorded in `public/audio/CREDITS.txt` and `public/audio/licenses`.
 
-Unit tests check rising revs, RPM drops, gear hysteresis, top-gear continuity, scheduled shift envelopes, downshift blips, independent sources, spatial audio, loading and cleanup. UI tests check automatic start, mute persistence, mute during loading and camera perspective. Browser checks trace all four engines through acceleration and shifts. Subjective realism and speaker/headphone balance remain listening judgments.
+Tests cover MP3-only playback without AudioContext or generated-sample requests, race lifecycle and restart behavior, foreground/background transitions, volume and mute preservation, autoplay recovery, navigation, StrictMode cleanup and late playback promises. Subjective listening remains a speaker/headphone check.

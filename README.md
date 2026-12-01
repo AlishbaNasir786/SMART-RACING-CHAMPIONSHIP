@@ -1,84 +1,67 @@
 # Smart Racing Championship
 
-DAA project by Jibran and Alishba. The min-heap, BFS/DFS Explorer, trace playback and event queue/effects are implemented. A continuous route-racing demo now includes detailed cars, acceleration/braking, nitro, cameras and a recorded four-car spatial engine/tyre mix. The dashboard and preset UI are available; actual championship scoring, optimized routes and the complete three-circuit game still await integration. See [the racing upgrade](docs/racing-upgrade.md).
+DAA course project by Muhammad Jibran (24I-3134) and Alishba Nasir (24I-3176), section SE-C.
 
-## Setup
+A browser-based strategic racing game with three official circuits, a three-round championship, reproducible generated quick-race circuits, route exploration, resource recommendations and an Algorithm Lab. All algorithm implementations are hand-written TypeScript in `src/core`; the game, Lab and Node experiments reuse them.
 
-Use Node.js 22.12+ (Node 24 LTS recommended) and npm.
+## Install and run
+
+Use Node.js 22.12 or newer and npm. From the extracted project directory:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. On PowerShell, use `npm.cmd` if your execution policy prevents `npm.ps1` from running.
+Open the localhost URL printed by Vite. For the included production build:
 
-To race: **Race > configure laps/nitro/events > Start driving demo > Start race**. After completion, **View race results** opens the actual session with CSV/JSON exports. Sound starts with the race. Click the circuit to use **N** for nitro, **Space** for pause, **C** for camera and **M** for sound. Follow/circuit cameras, fullscreen, volume and touch-friendly nitro controls are available on the racing screen. See the [audio mix and credits](docs/audio-mix.md).
+```sh
+npm run preview -- --host 127.0.0.1
+```
+
+To rebuild from source, run `npm run build` first. On PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`. No backend or account is required. The game and season are stored in tab memory; export results before closing or reloading the tab.
+
+## Play
+
+- Championship follows Grand Prix Raceway, Desert Canyon and City Grid. Continue from the dashboard; the champion appears after round three. Start new championship clears season scores and invalidates old prepared grids. Quick races never score season points.
+- Quick Race opens on Route Divide, a city map with branching districts in the North, East, South and West. With the default Balanced preset, A* takes each balanced street, the fixed-route opponent follows the authored main roads, the shortcut strategy uses designated shortcuts, and distance-only Dijkstra takes direct technical roads. Cars split repeatedly throughout each lap and meet at mandatory checkpoints. Their algorithms/strategies are labelled directly. Racing keeps the normal follow-car camera, instruments and minimap; Compare routes opens the map. Presets, fuel planning and closures can change route choices.
+- In Quick Race, select an official circuit or generate a circuit from a numeric seed. The same seed reproduces the same track. The generation pipeline uses Prim, extra roads, backtracking and physical validation.
+- Explore a circuit to choose arbitrary endpoints, inspect BFS/DFS, compare four route presets, and test road closures. Explorer edits are analysis changes; race events are owned by the engine.
+- Select a DP or Greedy service recommendation, prepare the grid, then press Start race. Resource selections schedule visits to actual service vertices; they do not grant free starting fuel or nitro.
+- Cars steer automatically. Click the race view and use N for nitro, Space to pause, C for camera and M for sound, or use the on-screen controls.
+- Only the supplied `race.mp3` plays during races; generated car sounds are disabled. It starts from the beginning after GO for each race. It pauses with the race, mute or refueling, stops at the finish, and uses the race Master volume control.
+- App music plays the complete original `main.mp3` from start to end and loops across all screens. The header music volume slider adjusts it from 0% to 100%. It starts on launch when allowed by the browser, otherwise on the first click or keypress. Background music fades to silence during racing and returns afterward. Use the header music button to mute/resume it separately from the race recording.
+- Fuel capacity is 100; an active station sells up to 40 below 25% fuel, with a two-second stop. All racers use the same rules. Nitro has a capacity of three, boosts speed by 1.5 for four seconds and doubles fuel burn over the boosted portion.
+- Main-route and shortcut opponents refuel at the first eligible station along their chosen route; the distance opponent uses the nearest reachable eligible station on its distance route. The shortcut opponent falls back to the stored main loop when a shortcut closes. Fixed detours, actual-fuel forecasting and the common recovery policy are documented in `docs/interfaces/opponent-rules.md`.
+- Racers finish their currently occupied road after a closure and choose a legal route at the next vertex. If no route exists they wait, with elapsed time counting toward the 600-second race limit. DNF racers earn zero points.
+- Algorithm Lab provides real intermediate traces and counters for every mandatory family. Import experiment JSON under Experiment results for measured tables, charts and raw exports.
+
+The Algorithm Lab opens the Algorithm workbench by default. Use its Circuit selector to choose any available official, demo or generated circuit; the current-track name remains visible. The selection is shared with Track Explorer. Changing circuits clears track-based traces, traversal inputs and event playback. Event simulation uses an isolated copy of the selected circuit and its real road/service IDs, preserving the race graph. The Binary heap workspace remains available as a tree and array inspector.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Vite development server |
-| `npm run build` | TypeScript checks and production build in `dist/` |
-| `npm run preview` | Preview the production build |
-| `npm run typecheck` | Check app, tooling and experiment TypeScript |
-| `npm run lint` | ESLint, including core/UI import restrictions |
-| `npm test` | Run heap, exploration, events, race lifecycle and UI interaction tests |
-| `npm run test:watch` | Watch tests during implementation |
-| `npm run test:coverage` | Core coverage using V8 |
-| `npm run experiments -- --experiment all` | Run seeded BFS/DFS and event queue studies; save raw CSV/JSON and reports |
-| `npm run submission:check` | Check required submission files and report outstanding integration/metadata |
+| `npm run typecheck` | Check application, tests and experiment types |
+| `npm run lint` | ESLint with zero warnings allowed |
+| `npm test` | Unit, integration and UI regression suite |
+| `npm run build` | Typecheck and generate `dist/` |
+| `npm run experiments -- --experiment all` | Reproduce all five measured studies |
+| `npm run experiments -- --experiment 2` | Run one study (IDs 1 through 5) |
+| `npm run submission:check` | Validate required report, metadata and evidence |
+| `python experiments/build-report.py` | Rebuild the report using actual measured evidence; requires ReportLab |
+| `python experiments/package-submission.py` | Package source, assets, built game, report and raw evidence |
 
-## Structure and ownership
+The final two commands are optional packaging tools; Python and ReportLab are not required to install or run the game. Install ReportLab with `python -m pip install reportlab` if rebuilding the report on another machine.
 
-```text
-src/
-  app/                         App entry and future navigation
-  core/                        Pure logic; never imports UI
-    types.ts, config.ts        Shared contract (pending agreement)
-    graph/                     Graph model and scalar costs — Alishba
-    structures/                Generic min-heap — Jibran
-    algorithms/
-      exploration/             BFS and DFS — Jibran
-      routing/                 Dijkstra, A*, checkpoint planning — Alishba
-      mst/                     Prim or Kruskal — Alishba
-      backtracking/            Constraint placement — Alishba
-      resources/               DP and Greedy — Alishba
-      sorting/                 Merge, Quick, Heap Sort and top-k — Alishba
-    events/                    Event queue and overlapping effects — Jibran
-    engine/                    Race loop and opponents — Alishba
-    resources/                 Resource recommendations — Alishba
-    championship/              Scoring, comparator and standings — Alishba
-    generation/                Track generation and validation — Alishba
-  data/tracks/                 Three circuit JSON files — Alishba
-  ui/                          All owned by Jibran
-    screens/                   main-menu, track-explorer, racing,
-                               algorithm-lab, championship-dashboard
-    components/                common, map, charts, algorithm-viewer
-    hooks/, styles/, assets/
-  shared/                      CSV/JSON exports and non-UI helpers
-tests/                         unit, integration, UI and fixtures
-experiments/                   Five numbered runners, shared helpers, results
-docs/                          Architecture, interface contract, report, experiments
-public/                        Static assets copied as-is by Vite
-```
+## Architecture and evidence
 
-See [the setup notes](docs/architecture.md) for integration rules and [the full brief review](docs/project-brief-review.md) for requirements and outstanding decisions. `Project.pdf` and `DAA Project division.docx` are retained at the root.
+`src/core` contains graph modelling, exploration, routing, resource DP/Greedy, event heap/effects, simulation, generation and championship algorithms. `src/adapters` connects it to `src/ui`. Three official input circuits are in `src/data/tracks`; generated circuits are created in memory. Tests live alongside core modules and in `tests/unit`, `tests/integration` and `tests/ui`.
 
-## Next implementation steps
+Experiments use deterministic seeds, warm-ups and at least five measured runs. Raw JSON/CSV, summary CSV and per-study reports are written to `experiments/results/`, excluded from Git but explicitly included in the submission ZIP. Resource samples retain selected item IDs; routing samples retain expanded vertices, relaxations and heap operations. Ranking compares k=1, small k and k near n across five input distributions. Allocation/copying inside the public algorithm call is included in timing; input generation, correctness assertions, rendering and file I/O are excluded.
 
-1. Use `Project.pdf` to agree on `types.ts` and `config.ts`, and record the contract in `docs/interfaces/`.
-2. Alishba can reuse the [implemented heap](docs/interfaces/min-heap.md) and supply the graph, sample circuit and engine state stub.
-3. Review the [exploration](docs/interfaces/exploration.md) and [event](docs/interfaces/events.md) adapters together, then connect them to Alishba's real graph, routing and race engine.
-4. Connect the [game-presentation adapters](docs/interfaces/game-presentation.md) for live racing, championship ranking/top-k and optimized preset comparison. The labelled UI fixtures are not substitutes for those algorithms.
+The report is `docs/report/technical-report.pdf`. It describes model assumptions, algorithms, proofs, complexity, integration, tests, actual measurements, limitations and acknowledgements. Source/config and details are covered in `AGENTS.md`, `docs/interfaces/race-setup-and-results.md` and `Project.pdf`.
 
-No backend, database, algorithm library, or extra Canvas/SVG package is needed for the specified stack. Canvas and SVG are browser features.
+## Acknowledgements
 
-## Experiments and report evidence
-
-Run `npm run experiments -- --experiment all`, then open **Algorithm Lab > Experiment results** and import the generated JSON from `experiments/results/`. Both studies reuse production core functions and include warm-ups, five measured runs, counters and correctness checks. Export raw/summary CSV or JSON from the viewer. See [the full procedure](docs/experiments.md) and [Iteration 4 status](docs/iteration-4-status.md). Generated measurements stay local and must be explicitly included in the final submission.
-
-The [Iteration 5 race flow](docs/iteration-5-status.md) adds circuit/resource-provider handoffs, preparation cancellation and actual session history. See [the integration contract](docs/interfaces/race-setup-and-results.md) for connecting production modules.
-
-**Algorithm Lab > Algorithm workbench** now runs BFS/DFS, heap construction/draining and event scheduling through the existing core modules. Inspect graph/array/table snapshots, seek and export traces, or replay an imported trace. See [Iteration 6](docs/iteration-6-status.md) and [the adapter contract](docs/interfaces/algorithm-workbench.md) for connecting the remaining core algorithms.
+React, Vite, TypeScript, Tailwind CSS, Framer Motion, Recharts, Vitest and testing utilities are permitted infrastructure; no algorithm library implements the course algorithms. Audio credits and licenses are included under `public/audio`. AI-assisted implementation, review, debugging and report preparation were used and must be disclosed in accordance with course policy. Both team members must review the implementation/report and be able to explain it at the demonstration and viva.

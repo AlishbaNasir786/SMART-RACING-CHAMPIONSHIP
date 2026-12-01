@@ -29,6 +29,7 @@ describe('Championship navigation', () => {
     openDashboard();
     expect(screen.getByText(/1 of 3 championship races completed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continue championship' }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
     const circuit = await screen.findByLabelText('Circuit', {}, { timeout: 10000 });
     expect(circuit).toHaveValue('circuit-desert-canyon');
     expect(circuit).toBeDisabled();
@@ -40,6 +41,7 @@ describe('Championship navigation', () => {
     expect(screen.getByText('CHAMPION')).toBeInTheDocument();
     expect(screen.getByText(/3 of 3 championship races completed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start new championship' }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
     expect(await screen.findByLabelText('Circuit', {}, { timeout: 10000 })).toHaveValue('circuit-grand-prix');
     expect(championship.races).toHaveLength(0);
     expect(championship.complete).toBe(false);

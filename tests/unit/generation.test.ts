@@ -32,6 +32,19 @@ describe('Track Generation & Validation (Alishba)', () => {
     expect(res.counters.expandedVertices).toBe(vertices.length);
   });
 
+  it('captures assignment and undo snapshots without changing placement results or inputs', () => {
+    const original = structuredClone(vertices);
+    const steps: { phase: string; vertices: readonly Vertex[] }[] = [];
+    const constraints = { minCheckpointCount: 2, minFuelStations: 1, minNitroPickups: 1, minStationSpacing: 80 };
+    const result = placeTrackFeatures(vertices, candidateEdges, constraints, step => steps.push(step));
+    expect(result.success).toBe(false); // Four requested roles cannot fit beside Start in three vertices.
+    expect(steps.some(step => step.phase === 'backtrack')).toBe(true);
+    expect(steps[0].vertices[1].type).toBe('Checkpoint');
+    expect(steps.at(-1)!.vertices).toEqual(result.vertices);
+    expect(result).toEqual(placeTrackFeatures(vertices, candidateEdges, constraints));
+    expect(vertices).toEqual(original);
+  });
+
   it('backtracking feature placement assigns mandatory roles respecting constraints', () => {
     const vList: Vertex[] = Array.from({ length: 15 }, (_, id) => ({
       id,

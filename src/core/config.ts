@@ -66,6 +66,9 @@ export const DEFAULT_LAPS = 2;
 /** Maximum allowed laps option. */
 export const MAX_LAPS = 3;
 
+/** Shared recovery deadline; waiting counts toward the limit and unfinished racers earn zero points. */
+export const RACE_TIME_LIMIT_SECONDS = 600;
+
 // ---------------------------------------------------------------------------
 // Discrete resource unit for DP (Project.pdf §5.3)
 // ---------------------------------------------------------------------------

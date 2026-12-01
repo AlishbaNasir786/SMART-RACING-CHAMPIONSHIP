@@ -73,8 +73,11 @@ export function runRouting(
             run,
             runtimeMs,
             counters: {
+              expandedVertices: result.counters!.expandedVertices,
+              relaxedEdges: result.counters!.relaxedEdges,
+              heapOps: result.counters!.heapOps,
               pathLength: result.path.length,
-              scalarCost: Math.round(result.scalarCost * 100) / 100,
+              scalarCost: result.scalarCost,
               distance: result.distance,
               fuelNeeded: result.fuelNeeded,
               vertices: size,
@@ -90,6 +93,9 @@ export function runRouting(
     samples,
     checks,
     counterDescriptions: {
+      expandedVertices: 'Vertices finalized by the actual search.',
+      relaxedEdges: 'Outgoing adjacency arcs examined for relaxation.',
+      heapOps: 'Heap pushes and pops, including stale entries.',
       pathLength: 'Number of vertices in the reconstructed shortest path.',
       scalarCost: 'Minimized scalar route cost under the Balanced preset.',
       distance: 'Total physical distance of the chosen path in metres.',

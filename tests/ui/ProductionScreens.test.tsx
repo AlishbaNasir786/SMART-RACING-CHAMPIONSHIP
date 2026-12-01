@@ -75,6 +75,7 @@ describe('All 5 screens with production providers', () => {
 
     const nav = within(screen.getByRole('navigation', { name: 'Main navigation' }));
     fireEvent.click(nav.getByRole('button', { name: /Race/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Quick Race');
     // Check circuit catalogue (loaded lazily)

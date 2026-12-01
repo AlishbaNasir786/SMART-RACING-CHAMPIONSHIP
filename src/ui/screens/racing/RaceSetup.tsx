@@ -5,28 +5,32 @@ import { validateCircuitChoices, validatePreparedRace, validateResourceAdvice, v
 import { routePresets } from '../../adapters/preset-view';
 import { TrackMap } from '../../components/map/TrackMap';
 import type { TrackMapData } from '../../components/map/map-model';
+import type { CarId } from '../../../core/cars';
 
 interface Props {
   mode: 'quick' | 'championship'; provider: RaceSetupProvider; showLabels: boolean;
   onPrepared: (driver: RaceDriver, request: RaceSetupRequest) => void;
   onExplore: (track: TrackMapData) => void;
+  carId?: CarId;
 }
 
-export function RaceSetup({ mode, provider, showLabels, onPrepared, onExplore }: Props) {
-  const [circuitId, setCircuitId] = useState('');
+export function RaceSetup({ mode, provider, showLabels, onPrepared, onExplore, carId }: Props) {
+  const [circuitId, setCircuitId] = useState(provider.defaultQuickCircuitId ?? '');
   const [settings, setSettings] = useState<{ id: string; laps: number; nitro: number; events: boolean; preset?: RaceSetupRequest['preset'] } | null>(null);
   const [selection, setSelection] = useState<{ key: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [generationSeed, setGenerationSeed] = useState('42');
+  const [catalogueRevision, setCatalogueRevision] = useState(0);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => { pending.current?.abort(); }, []);
   const catalogue = useMemo(() => {
-    try { validateCircuitChoices(provider); return { choices: provider.circuits, error: '' }; }
+    try { validateCircuitChoices(provider); return { choices: provider.circuits, error: '', revision: catalogueRevision }; }
     catch (failure) { return { choices: [], error: failure instanceof Error ? failure.message : 'Circuits are unavailable.' }; }
-  }, [provider]);
+  }, [provider, catalogueRevision]);
   const circuit = catalogue.choices.find((entry) => entry.id === (mode === 'championship' && provider.championshipCircuitId ? provider.championshipCircuitId : circuitId)) ?? catalogue.choices[0];
   const config = useMemo(() => circuit ? settings?.id === circuit.id ? settings : { id: circuit.id, laps: circuit.defaultLaps, nitro: circuit.defaultNitro, events: true, preset: circuit.presets?.[0] } : null, [circuit, settings]);
-  const request = useMemo<RaceSetupRequest | null>(() => circuit && config ? { circuitId: circuit.id, mode: circuit.kind === 'demo' ? 'quick' : mode, laps: config.laps, initialNitro: config.nitro, eventsEnabled: config.events, preset: config.preset } : null, [circuit, mode, config]);
+  const request = useMemo<RaceSetupRequest | null>(() => circuit && config ? { circuitId: circuit.id, mode: circuit.kind === 'demo' ? 'quick' : mode, laps: config.laps, initialNitro: config.nitro, eventsEnabled: config.events, preset: config.preset, ...(carId ? { carId } : {}) } : null, [circuit, mode, config, carId]);
   const requestKey = JSON.stringify(request);
   const advice = useMemo(() => {
     if (!request || !provider.getRecommendations) return { data: null, error: '' };
@@ -57,6 +61,10 @@ export function RaceSetup({ mode, provider, showLabels, onPrepared, onExplore }:
   if (!circuit || !config) return <section className="panel integration-state" role="alert"><h2>Race setup unavailable</h2><p>{catalogue.error}</p></section>;
   const update = (change: Partial<typeof config>) => { setSettings({ ...config, ...change }); setError(''); };
   return <>
+    {mode === 'quick' && provider.generateCircuit && <section className="panel"><div className="panel-heading"><h2>Generate a circuit</h2></div><label htmlFor="generation-seed">Track seed</label><input id="generation-seed" type="number" min="0" max="4294967295" value={generationSeed} onChange={event => setGenerationSeed(event.target.value)} /><button className="button secondary" disabled={busy} onClick={() => {
+      try { if (!generationSeed.trim()) throw new Error('Enter a seed.'); const generated = provider.generateCircuit!(Number(generationSeed)); setCatalogueRevision(value => value + 1); setCircuitId(generated.id); setError(''); }
+      catch (failure) { setError(failure instanceof Error ? failure.message : 'Generation failed.'); }
+    }}>Generate circuit</button><p>Use the same seed to reproduce a circuit. Generated circuits can be explored and raced in Quick Race.</p></section>}
     {mode === 'championship' && circuit.kind === 'demo' && <p className="preview-banner">The full championship is awaiting its engine. You can configure a standalone driving demo below.</p>}
     {mode === 'championship' && circuit.kind === 'live' && !championshipReady && <p className="error-banner" role="alert">The championship engine has not supplied its next circuit.</p>}
     <div className="race-setup-layout"><section className="panel"><div className="panel-heading"><div><p className="eyebrow">01 / CHOOSE YOUR CIRCUIT</p><h2>{circuit.title}</h2></div><span className="tag muted-tag">{circuit.kind === 'demo' ? 'Driving demo' : 'Engine circuit'}</span></div>

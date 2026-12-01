@@ -1,5 +1,7 @@
 # Technical Report Contribution Draft — Alishba
 
+Historical draft: 19 November 2026. Superseded by technical-report.pdf and the measured evidence generated on 20 November 2026. Numerical claims below are historical draft claims and must not be used as final results.
+
 Prepared: 19 November 2026  
 Scope: Alishba's modules, algorithms, data structures, and experimental studies as assigned in `DAA Project division.docx` and `Project.pdf`.
 

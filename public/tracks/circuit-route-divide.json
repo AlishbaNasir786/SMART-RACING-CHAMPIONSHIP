@@ -1,0 +1,1037 @@
+{
+  "id": "circuit-route-divide",
+  "name": "Route Divide",
+  "description": "A connected city map with a straight starting road followed by three branching districts. East, South and West each offer a fixed main road, a balanced street, a short technical road and a designated shortcut. Cars reunite at ordered checkpoints and split again at the next district.",
+  "vertices": [
+    {
+      "id": 0,
+      "x": 90,
+      "y": 300,
+      "type": "Start",
+      "active": true
+    },
+    {
+      "id": 1,
+      "x": 700,
+      "y": 300,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 1
+    },
+    {
+      "id": 2,
+      "x": 950,
+      "y": 300,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 2
+    },
+    {
+      "id": 3,
+      "x": 950,
+      "y": 1000,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 3
+    },
+    {
+      "id": 4,
+      "x": 900,
+      "y": 1150,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 4
+    },
+    {
+      "id": 5,
+      "x": 700,
+      "y": 1150,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 5
+    },
+    {
+      "id": 6,
+      "x": 100,
+      "y": 1150,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 6
+    },
+    {
+      "id": 7,
+      "x": -100,
+      "y": 1050,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 7
+    },
+    {
+      "id": 8,
+      "x": -200,
+      "y": 900,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 8
+    },
+    {
+      "id": 9,
+      "x": -200,
+      "y": 300,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 9
+    },
+    {
+      "id": 10,
+      "x": -120,
+      "y": 120,
+      "type": "Checkpoint",
+      "active": true,
+      "checkpointOrder": 10
+    },
+    {
+      "id": 30,
+      "x": 800,
+      "y": 1150,
+      "type": "FuelStation",
+      "active": true
+    },
+    {
+      "id": 31,
+      "x": 0,
+      "y": 1100,
+      "type": "NitroPickup",
+      "active": true
+    },
+    {
+      "id": 32,
+      "x": 960,
+      "y": 1270,
+      "type": "DeadEnd",
+      "active": true
+    },
+    {
+      "id": 100,
+      "x": 1160.0,
+      "y": 475.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 101,
+      "x": 1160.0,
+      "y": 825.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 102,
+      "x": 800.0,
+      "y": 475.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 103,
+      "x": 800.0,
+      "y": 825.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 104,
+      "x": 950.0,
+      "y": 475.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 105,
+      "x": 950.0,
+      "y": 825.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 106,
+      "x": 1040.0,
+      "y": 475.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 107,
+      "x": 1040.0,
+      "y": 825.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 120,
+      "x": 550.0,
+      "y": 1360.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 121,
+      "x": 250.0,
+      "y": 1360.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 122,
+      "x": 550.0,
+      "y": 1000.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 123,
+      "x": 250.0,
+      "y": 1000.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 124,
+      "x": 550.0,
+      "y": 1150.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 125,
+      "x": 250.0,
+      "y": 1150.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 126,
+      "x": 550.0,
+      "y": 1240.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 127,
+      "x": 250.0,
+      "y": 1240.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 140,
+      "x": -410.0,
+      "y": 750.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 141,
+      "x": -410.0,
+      "y": 450.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 142,
+      "x": -50.0,
+      "y": 750.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 143,
+      "x": -50.0,
+      "y": 450.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 144,
+      "x": -200.0,
+      "y": 750.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 145,
+      "x": -200.0,
+      "y": 450.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 146,
+      "x": -290.0,
+      "y": 750.0,
+      "type": "Intersection",
+      "active": true
+    },
+    {
+      "id": 147,
+      "x": -290.0,
+      "y": 450.0,
+      "type": "Intersection",
+      "active": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "rd-start-straight",
+      "from": 0,
+      "to": 1,
+      "distance": 610,
+      "baseTime": 8.714,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-main-0",
+      "from": 2,
+      "to": 100,
+      "distance": 273.36,
+      "baseTime": 4.206,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-main-1",
+      "from": 100,
+      "to": 101,
+      "distance": 350.0,
+      "baseTime": 5.385,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-main-2",
+      "from": 101,
+      "to": 3,
+      "distance": 273.36,
+      "baseTime": 4.206,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-shortcut-0",
+      "from": 2,
+      "to": 102,
+      "distance": 230.49,
+      "baseTime": 2.561,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-east-shortcut-1",
+      "from": 102,
+      "to": 103,
+      "distance": 350.0,
+      "baseTime": 3.889,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-east-shortcut-2",
+      "from": 103,
+      "to": 3,
+      "distance": 230.49,
+      "baseTime": 2.561,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-east-distance-0",
+      "from": 2,
+      "to": 104,
+      "distance": 175.0,
+      "baseTime": 5.833,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-distance-1",
+      "from": 104,
+      "to": 105,
+      "distance": 350.0,
+      "baseTime": 11.667,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-distance-2",
+      "from": 105,
+      "to": 3,
+      "distance": 175.0,
+      "baseTime": 5.833,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-balanced-0",
+      "from": 2,
+      "to": 106,
+      "distance": 196.79,
+      "baseTime": 2.811,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-balanced-1",
+      "from": 106,
+      "to": 107,
+      "distance": 350.0,
+      "baseTime": 5.0,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-east-balanced-2",
+      "from": 107,
+      "to": 3,
+      "distance": 196.79,
+      "baseTime": 2.811,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-100-106",
+      "from": 100,
+      "to": 106,
+      "distance": 120.0,
+      "baseTime": 3.0,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-106-104",
+      "from": 106,
+      "to": 104,
+      "distance": 90.0,
+      "baseTime": 2.25,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-101-107",
+      "from": 101,
+      "to": 107,
+      "distance": 120.0,
+      "baseTime": 3.0,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-107-105",
+      "from": 107,
+      "to": 105,
+      "distance": 90.0,
+      "baseTime": 2.25,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-main-0",
+      "from": 5,
+      "to": 120,
+      "distance": 258.07,
+      "baseTime": 3.97,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-main-1",
+      "from": 120,
+      "to": 121,
+      "distance": 300.0,
+      "baseTime": 4.615,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-main-2",
+      "from": 121,
+      "to": 6,
+      "distance": 258.07,
+      "baseTime": 3.97,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-shortcut-0",
+      "from": 5,
+      "to": 122,
+      "distance": 212.13,
+      "baseTime": 2.357,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-south-shortcut-1",
+      "from": 122,
+      "to": 123,
+      "distance": 300.0,
+      "baseTime": 3.333,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-south-shortcut-2",
+      "from": 123,
+      "to": 6,
+      "distance": 212.13,
+      "baseTime": 2.357,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-south-distance-0",
+      "from": 5,
+      "to": 124,
+      "distance": 150.0,
+      "baseTime": 5.0,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-distance-1",
+      "from": 124,
+      "to": 125,
+      "distance": 300.0,
+      "baseTime": 10.0,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-distance-2",
+      "from": 125,
+      "to": 6,
+      "distance": 150.0,
+      "baseTime": 5.0,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-balanced-0",
+      "from": 5,
+      "to": 126,
+      "distance": 174.93,
+      "baseTime": 2.499,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-balanced-1",
+      "from": 126,
+      "to": 127,
+      "distance": 300.0,
+      "baseTime": 4.286,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-south-balanced-2",
+      "from": 127,
+      "to": 6,
+      "distance": 174.93,
+      "baseTime": 2.499,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-120-126",
+      "from": 120,
+      "to": 126,
+      "distance": 120.0,
+      "baseTime": 3.0,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-126-124",
+      "from": 126,
+      "to": 124,
+      "distance": 90.0,
+      "baseTime": 2.25,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-121-127",
+      "from": 121,
+      "to": 127,
+      "distance": 120.0,
+      "baseTime": 3.0,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-127-125",
+      "from": 127,
+      "to": 125,
+      "distance": 90.0,
+      "baseTime": 2.25,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-main-0",
+      "from": 8,
+      "to": 140,
+      "distance": 258.07,
+      "baseTime": 3.97,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-main-1",
+      "from": 140,
+      "to": 141,
+      "distance": 300.0,
+      "baseTime": 4.615,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-main-2",
+      "from": 141,
+      "to": 9,
+      "distance": 258.07,
+      "baseTime": 3.97,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-shortcut-0",
+      "from": 8,
+      "to": 142,
+      "distance": 212.13,
+      "baseTime": 2.357,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-west-shortcut-1",
+      "from": 142,
+      "to": 143,
+      "distance": 300.0,
+      "baseTime": 3.333,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-west-shortcut-2",
+      "from": 143,
+      "to": 9,
+      "distance": 212.13,
+      "baseTime": 2.357,
+      "fuelCost": 1.5,
+      "difficulty": 2,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": true
+    },
+    {
+      "id": "rd-west-distance-0",
+      "from": 8,
+      "to": 144,
+      "distance": 150.0,
+      "baseTime": 5.0,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-distance-1",
+      "from": 144,
+      "to": 145,
+      "distance": 300.0,
+      "baseTime": 10.0,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-distance-2",
+      "from": 145,
+      "to": 9,
+      "distance": 150.0,
+      "baseTime": 5.0,
+      "fuelCost": 0.6,
+      "difficulty": 5,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-balanced-0",
+      "from": 8,
+      "to": 146,
+      "distance": 174.93,
+      "baseTime": 2.499,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-balanced-1",
+      "from": 146,
+      "to": 147,
+      "distance": 300.0,
+      "baseTime": 4.286,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-west-balanced-2",
+      "from": 147,
+      "to": 9,
+      "distance": 174.93,
+      "baseTime": 2.499,
+      "fuelCost": 1,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-140-146",
+      "from": 140,
+      "to": 146,
+      "distance": 120.0,
+      "baseTime": 3.0,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-146-144",
+      "from": 146,
+      "to": 144,
+      "distance": 90.0,
+      "baseTime": 2.25,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-141-147",
+      "from": 141,
+      "to": 147,
+      "distance": 120.0,
+      "baseTime": 3.0,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-street-147-145",
+      "from": 147,
+      "to": 145,
+      "distance": 90.0,
+      "baseTime": 2.25,
+      "fuelCost": 0.4,
+      "difficulty": 3,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-1-2",
+      "from": 1,
+      "to": 2,
+      "distance": 250.0,
+      "baseTime": 3.571,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-3-4",
+      "from": 3,
+      "to": 4,
+      "distance": 158.11,
+      "baseTime": 2.259,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-4-30",
+      "from": 4,
+      "to": 30,
+      "distance": 100.0,
+      "baseTime": 1.429,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-30-5",
+      "from": 30,
+      "to": 5,
+      "distance": 100.0,
+      "baseTime": 1.429,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-6-31",
+      "from": 6,
+      "to": 31,
+      "distance": 111.8,
+      "baseTime": 1.597,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-31-7",
+      "from": 31,
+      "to": 7,
+      "distance": 111.8,
+      "baseTime": 1.597,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-7-8",
+      "from": 7,
+      "to": 8,
+      "distance": 180.28,
+      "baseTime": 2.575,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-9-10",
+      "from": 9,
+      "to": 10,
+      "distance": 196.98,
+      "baseTime": 2.814,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-loop-10-0",
+      "from": 10,
+      "to": 0,
+      "distance": 276.59,
+      "baseTime": 3.951,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": true,
+      "isShortcut": false
+    },
+    {
+      "id": "rd-service-spur",
+      "from": 4,
+      "to": 32,
+      "distance": 134.16,
+      "baseTime": 1.917,
+      "fuelCost": 0.5,
+      "difficulty": 1,
+      "status": "Open",
+      "directed": false,
+      "isShortcut": false
+    }
+  ],
+  "mainRoute": [
+    0,
+    1,
+    2,
+    100,
+    101,
+    3,
+    4,
+    30,
+    5,
+    120,
+    121,
+    6,
+    31,
+    7,
+    8,
+    140,
+    141,
+    9,
+    10,
+    0
+  ],
+  "annotations": [
+    {
+      "x": 400,
+      "y": 265,
+      "label": "START STRAIGHT"
+    },
+    {
+      "x": 690,
+      "y": 750,
+      "label": "EAST DISTRICT"
+    },
+    {
+      "x": 400,
+      "y": 1410,
+      "label": "SOUTH DISTRICT"
+    },
+    {
+      "x": 30,
+      "y": 760,
+      "label": "WEST DISTRICT"
+    }
+  ]
+}

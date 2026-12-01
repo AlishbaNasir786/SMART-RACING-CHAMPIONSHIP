@@ -68,6 +68,8 @@ export function runResources(
         `DP benefit (${dpPlan.totalBenefit}) must be >= Greedy (${greedyPlan.totalBenefit}) in ${caseId}`,
       );
 
+      if (['assignment', 'team-trap', 'team-granularity'].includes(family)) assert.ok(dpPlan.totalBenefit > greedyPlan.totalBenefit, `Expected strict greedy gap in ${caseId}`);
+
       // 3. Exhaustive oracle on small cases (n <= 10)
       if (size <= 10) {
         const optimalBenefit = bruteForceKnapsack(dataset.items, dataset.budget);
@@ -103,6 +105,7 @@ export function runResources(
             phase: 'knapsack',
             run,
             runtimeMs,
+            selectedItems: [...plan.selectedIds],
             counters: {
               itemsSelected: plan.selectedIds.length,
               totalCost: plan.totalCost,
@@ -129,7 +132,7 @@ export function runResources(
       itemCount: 'Total candidate items considered in the dataset.',
     },
     methodology: [
-      'Problem instances evaluated across three distinct distribution families: uncorrelated, strongly-correlated, and adversarial greedy counter-examples.',
+      'Problem instances evaluated across random and correlated distributions, adversarial inputs, the assignment A/B/C example and two fixed team counterexamples (padded with unaffordable zero-benefit items).',
       'Dynamic programming builds a bottom-up 2D table of dimension (n+1) * (B+1) and reconstructs selections by backtracking.',
       'Greedy heuristic sorts items in descending order of benefit/cost ratio and greedily selects items while capacity allows.',
       'Correctness oracle checks feasibility (cost <= budget) and verifies DP optimality against greedy and against exhaustive brute-force search for small n <= 10.',

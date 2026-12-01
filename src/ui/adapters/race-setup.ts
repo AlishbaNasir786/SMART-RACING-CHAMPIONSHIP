@@ -1,6 +1,7 @@
 import type { TrackMapData } from '../components/map/map-model';
 import type { RaceDriver } from './race-view';
 import type { RoutePreset } from './preset-view';
+import { getCarProfile, type CarId } from '../../core/cars';
 
 /** Provisional UI handoff. Actual planning, feasibility and progression stay in core. */
 export interface CircuitChoice {
@@ -11,7 +12,7 @@ export interface CircuitChoice {
 }
 export interface RaceSetupRequest {
   mode: 'quick' | 'championship'; circuitId: string; laps: number; initialNitro: number;
-  eventsEnabled: boolean; preset?: RoutePreset; resourcePlanId?: string;
+  eventsEnabled: boolean; preset?: RoutePreset; resourcePlanId?: string; carId?: CarId;
 }
 export interface ResourcePlanView {
   id: string; label: string; method: 'dp' | 'greedy'; feasible: boolean;
@@ -20,6 +21,8 @@ export interface ResourcePlanView {
 export interface ResourceAdvice { required: boolean; plans: readonly ResourcePlanView[] }
 export interface RaceSetupProvider {
   circuits: readonly CircuitChoice[];
+  defaultQuickCircuitId?: string;
+  generateCircuit?(seed: number): CircuitChoice;
   /** Engine selects the next championship circuit; UI cannot override its order. */
   championshipCircuitId?: string;
   championshipComplete?: boolean;
@@ -45,6 +48,7 @@ export function validateCircuitChoices(provider: RaceSetupProvider): void {
 }
 
 export function validateSetupRequest(provider: RaceSetupProvider, request: RaceSetupRequest): CircuitChoice {
+  if (request.carId !== undefined) getCarProfile(request.carId);
   validateCircuitChoices(provider);
   if (request.mode === 'championship' && provider.championshipComplete) throw new Error('The championship is complete. Start a new championship to race again.');
   if (!['quick', 'championship'].includes(request.mode)) throw new Error('The race mode is invalid.');

@@ -34,6 +34,6 @@ describe('reproducible production-algorithm experiments', () => {
   it('validates CLI limits and accepts options independently of order', () => {
     expect(parseOptions([])).toBeNull();
     expect(parseOptions(['--sizes', '1000,10000', '--experiment', '4'])?.sizes).toEqual([1000, 10000]);
-    for (const args of [['--runs', '0'], ['--sizes', '8,8'], ['--sizes', '999999,1000000'], ['--seed', '-1'], ['--experiment', '2'], ['--runs', '5', '--runs', '6']]) expect(() => parseOptions(args)).toThrow();
+    for (const args of [['--runs', '0'], ['--sizes', '8,8'], ['--sizes', '999999,1000000'], ['--seed', '-1'], ['--experiment', '6'], ['--runs', '5', '--runs', '6']]) expect(() => parseOptions(args)).toThrow();
   });
 });

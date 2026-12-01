@@ -115,6 +115,7 @@ export interface RouteResult {
   readonly time: number;
   readonly scalarCost: number;
   readonly fuelNeeded: number;
+  readonly counters?: OperationCounters;
 }
 
 // ---------------------------------------------------------------------------

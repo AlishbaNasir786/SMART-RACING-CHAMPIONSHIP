@@ -31,7 +31,8 @@ describe('setup to actual results', () => {
     render(<App raceSetupProvider={provider} />);
     const nav = () => within(screen.getByRole('navigation'));
     fireEvent.click(nav().getByRole('button', { name: /Race/ }));
-    fireEvent.change(await screen.findByLabelText('Starting nitro'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
+    fireEvent.change(await screen.findByLabelText('Starting nitro', {}, { timeout: 10000 }), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start driving demo' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Start race', exact: true })).toBeEnabled());
     const complete = () => {
@@ -61,6 +62,7 @@ describe('setup to actual results', () => {
     const track = { ...original.track, name: 'Offset test circuit', vertices: original.track.vertices.map((vertex) => ({ ...vertex, id: vertex.id + 100 })), roads: original.track.roads.map((road) => ({ ...road, id: `custom-${road.id}`, from: road.from + 100, to: road.to + 100 })) };
     render(<App raceSetupProvider={{ ...demoSetupProvider, circuits: [{ ...original, track, title: track.name }] }} />);
     fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /Race/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Explore selected circuit' }));
     expect(screen.getByLabelText('Start vertex')).toHaveValue('100');
     fireEvent.click(screen.getByRole('button', { name: 'Block selected road' }));

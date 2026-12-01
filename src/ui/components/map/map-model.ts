@@ -11,6 +11,26 @@ export interface MapVertex {
   active?: boolean;
   coreType?: VertexType;
 }
+
+/** Same readable place names in map labels and recorded route paths. */
+export function mapVertexName(vertex: MapVertex): string {
+  if (vertex.kind === 'start') return 'Start / Finish';
+  if (vertex.kind === 'checkpoint') return `Checkpoint ${vertex.checkpointOrder ?? vertex.id}`;
+  if (vertex.kind === 'fuel') return `Fuel Station ${vertex.id}`;
+  if (vertex.kind === 'nitro') return `Nitro Pickup ${vertex.id}`;
+  if (vertex.kind === 'dead-end') return `Dead End ${vertex.id}`;
+  return `Junction ${vertex.id}`;
+}
+
+/** Compact background reference; full names stay available in route history. */
+export function mapVertexWatermark(vertex: MapVertex): string {
+  if (vertex.kind === 'start') return 'START';
+  if (vertex.kind === 'checkpoint') return `CP${vertex.checkpointOrder ?? vertex.id}`;
+  if (vertex.kind === 'fuel') return `F${vertex.id}`;
+  if (vertex.kind === 'nitro') return `N${vertex.id}`;
+  if (vertex.kind === 'dead-end') return `END${vertex.id}`;
+  return `J${vertex.id}`;
+}
 export interface MapRoad {
   id: string;
   from: number;
@@ -18,11 +38,14 @@ export interface MapRoad {
   status: 'open' | 'blocked' | 'restricted';
   shortcut?: boolean;
   directed?: boolean;
+  /** Physical barrier position along the road, supplied by the live engine. */
+  closureProgress?: number;
   /** Original road attributes; geometry must never replace these routing costs. */
   routing?: Pick<Edge, 'distance' | 'baseTime' | 'fuelCost' | 'difficulty' | 'speedCap'>;
 }
 export interface TrackMapData {
   name: string;
+  annotations?: readonly { x: number; y: number; label: string }[];
   vertices: readonly MapVertex[];
   roads: readonly MapRoad[];
 }

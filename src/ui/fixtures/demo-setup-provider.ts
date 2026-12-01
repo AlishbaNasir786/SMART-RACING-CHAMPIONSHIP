@@ -9,6 +9,6 @@ export const demoSetupProvider: RaceSetupProvider = {
   createRace(request) {
     validateSetupRequest(demoSetupProvider, request);
     if (request.resourcePlanId) throw new Error('The demo has no resource optimization provider.');
-    return createDrivingDemo({ laps: request.laps, initialNitro: request.initialNitro, eventsEnabled: request.eventsEnabled });
+    return createDrivingDemo({ laps: request.laps, initialNitro: request.initialNitro, eventsEnabled: request.eventsEnabled, carId: request.carId });
   },
 };

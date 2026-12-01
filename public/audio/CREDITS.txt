@@ -1,5 +1,24 @@
 Smart Racing Championship - audio attribution
 
+race.mp3 (race recording)
+Complete user-supplied race.mp3, copied without editing or transcoding.
+Original artist/license was not supplied.
+
+main.mp3 (app background music)
+Complete user-supplied main.mp3, copied without editing or transcoding.
+Original artist/license was not supplied.
+Reproduce with experiments/build-background-audio.py (Python standard library).
+
+touring-engine.wav (legacy engine; not used by current MP3-only playback)
+Original project-authored procedural waveform, generated 20 November 2026.
+Generator: experiments/create-engine-sample.py (Python standard library only).
+Six-cylinder four-stroke exhaust approximation: 3600 crank RPM, 180 Hz firing rate.
+Revised 21 November 2026 with eight combustion harmonics and cylinder modulation.
+Four-second seamless mono PCM16 loop at 44.1 kHz. No third-party engine recording
+was used to create this asset. Runtime pitching follows the displayed powertrain RPM and gear changes.
+
+Legacy engine recordings retained below; the current runtime does not load them.
+
 formula-v10.wav
 Source work: renault-v10.wav
 Authors: Speed Dreams / TORCS sound contributors. The individual recording
@@ -47,3 +66,5 @@ Original SHA256: 2b341cfa20987388fcca9fd91d8be5056cb6c6c54abc2a97846c2be5e5a4f60
 Retrieved: 17 November 2026.
 No endorsement by the original authors is implied.
 Wind, boost, mechanical transients and race-control tones are project-authored.
+Refueling pump/liquid and nitro compressed-gas loops are original procedural
+signals generated at runtime by src/ui/audio/race-effects.ts; no external assets.

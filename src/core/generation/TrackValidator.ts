@@ -18,6 +18,9 @@ import { TrackGraph } from '../graph/TrackGraph';
 import { dijkstra } from '../algorithms/routing/dijkstra';
 import type { Vertex, Edge } from '../types';
 import { MAX_FUEL } from '../config';
+import { edgeFuel, planFuelJourney } from '../resources/FuelJourney';
+import { bfs } from '../algorithms/exploration/bfs';
+import { alternativeRoutes } from '../algorithms/exploration/alternativeRoutes';
 
 export interface ValidationReport {
   valid: boolean;
@@ -77,8 +80,8 @@ export class TrackValidator {
       if (e.isShortcut) shortcutCount++;
 
       // Physical fuel constraint: no single edge may demand more than full tank
-      if (e.fuelCost > MAX_FUEL) {
-        errors.push(`Edge ${e.id} fuel cost (${e.fuelCost}) exceeds maximum tank capacity (${MAX_FUEL}). Track is physically impassable.`);
+      if (edgeFuel(e) > MAX_FUEL) {
+        errors.push(`Edge ${e.id} fuel cost (${edgeFuel(e)}) exceeds maximum tank capacity (${MAX_FUEL}). Track is physically impassable.`);
       }
     }
 
@@ -99,72 +102,29 @@ export class TrackValidator {
       const graph = new TrackGraph(vertices, edges);
       const startVertex = vertices.find((v) => v.type === 'Start')!;
 
-      let cur = startVertex.id;
-      let totalFuelRequired = 0;
-
-      for (let i = 0; i < checkpoints.length; i++) {
-        const next = checkpoints[i].id;
-        const leg = dijkstra(graph, cur, next, 'Balanced');
-        if (!leg) {
-          errors.push(`Unreachable checkpoint: cannot route from vertex ${cur} to checkpoint ${next}.`);
-          break;
-        }
-        // Per-leg check: each individual edge's fuel cost must be ≤ MAX_FUEL
-        // (a single edge must never require more fuel than the full tank can hold)
-        for (const eid of leg.edgeIds) {
-          const rawId = eid.endsWith('~rev') ? eid.slice(0, -4) : eid;
-          const edge = edges.find((e) => e.id === rawId);
-          if (edge && edge.fuelCost > MAX_FUEL) {
-            errors.push(
-              `Edge ${edge.id} requires ${edge.fuelCost} fuel — exceeds tank capacity of ${MAX_FUEL}. Track is physically uncompletable.`,
-            );
-          }
-        }
-        // Leg fuel reachability: either direct leg <= MAX_FUEL, or bridged by an intermediate fuel station
-        if (leg.fuelNeeded > MAX_FUEL) {
-          const fuelStations = vertices.filter((v) => v.type === 'FuelStation');
-          let stationFound = false;
-          for (const s of fuelStations) {
-            const toStation = dijkstra(graph, cur, s.id, 'Economy');
-            const fromStation = dijkstra(graph, s.id, next, 'Economy');
-            if (toStation && fromStation && toStation.fuelNeeded <= MAX_FUEL && fromStation.fuelNeeded <= MAX_FUEL) {
-              stationFound = true;
-              break;
-            }
-          }
-          if (!stationFound) {
-            errors.push(
-              `Impossible fuel requirement between vertex ${cur} and checkpoint ${next}: requires ${leg.fuelNeeded.toFixed(1)} fuel, exceeding tank capacity (${MAX_FUEL}) with no reachable intermediate fuel station.`,
-            );
-          }
-        }
-        totalFuelRequired += leg.fuelNeeded;
-        cur = next;
+      const exploration = graph.toExplorationGraph();
+      if (bfs(exploration, startVertex.id).order.length !== vertices.length) errors.push('Every vertex must be reachable from Start.');
+      if (!vertices.some(v => v.type === 'FuelStation' && v.active)) errors.push('At least one active fuel station is required.');
+      if (!vertices.some(v => v.type === 'NitroPickup' && v.active)) errors.push('At least one active nitro pickup is required.');
+      for (const vertex of vertices.filter(v => v.type === 'DeadEnd')) {
+        const neighbors = new Set(graph.getAllNeighborEdges(vertex.id).map(edge => edge.to));
+        if (neighbors.size > 1) errors.push(`Vertex ${vertex.id} is labelled DeadEnd but has multiple exits.`);
+      }
+      const waypoints = [...checkpoints.map(v => v.id), startVertex.id];
+      let current = startVertex.id;
+      for (const waypoint of waypoints) {
+        if (!dijkstra(graph, current, waypoint, 'Balanced')) errors.push(`Unreachable mandatory leg ${current} -> ${waypoint}.`);
+        current = waypoint;
+      }
+      const target = checkpoints.at(-1)!.id;
+      const main = dijkstra(graph, startVertex.id, target, 'Balanced');
+      if (main && alternativeRoutes(exploration, startVertex.id, target, main.edgeIds, {
+        maxRoutes: 1, maxEdges: vertices.length - 1, maxExpansions: 50000,
+      }).routes.length === 0) errors.push('At least two distinct simple start-to-last-checkpoint routes are required.');
+      if (!errors.length && !planFuelJourney(graph, startVertex.id, Array.from({ length: 3 }, () => waypoints).flat(), MAX_FUEL)) {
+        errors.push('No feasible three-lap fuel plan exists with active stations, tank capacity, difficulty and the 40-unit purchase/25% threshold rules.');
       }
 
-      // Return to start for lap
-      const finalLeg = dijkstra(graph, cur, startVertex.id, 'Balanced');
-      if (!finalLeg) {
-        errors.push(`Cannot complete lap: cannot route from last checkpoint ${cur} back to start.`);
-      } else {
-        // Per-leg check on return segment
-        for (const eid of finalLeg.edgeIds) {
-          const rawId = eid.endsWith('~rev') ? eid.slice(0, -4) : eid;
-          const edge = edges.find((e) => e.id === rawId);
-          if (edge && edge.fuelCost > MAX_FUEL) {
-            errors.push(
-              `Return-leg edge ${edge.id} requires ${edge.fuelCost} fuel — exceeds tank capacity of ${MAX_FUEL}.`,
-            );
-          }
-        }
-        totalFuelRequired += finalLeg.fuelNeeded;
-      }
-
-      // Fuel stations available if total fuel required exceeds initial capacity
-      const fuelStations = vertices.filter((v) => v.type === 'FuelStation');
-      if (totalFuelRequired > MAX_FUEL && fuelStations.length === 0) {
-        errors.push(`Lap fuel requirement (${totalFuelRequired.toFixed(1)}) exceeds tank (${MAX_FUEL}) with no fuel stations.`);
-      }
     } catch (err: unknown) {
       errors.push(`Graph construction failed: ${(err as Error).message}`);
     }

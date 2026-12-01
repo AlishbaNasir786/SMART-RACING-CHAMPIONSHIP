@@ -4,6 +4,8 @@ Implemented in `src/core/events/EventQueue.ts` and `EventProcessor.ts`. The inte
 
 ## Queue
 
+The Lab scenario factory accepts `createEventScenario(track)` and defaults to the preview only for standalone use. It selects actual roads, a real shortcut and available fuel/nitro vertices from that map. Missing feature types are omitted rather than targeting fixture IDs; collection/cancellation controls disable when no target exists. A circuit without roads or services remains a valid empty sandbox. Initial difficulty, speed caps, road status and service availability are preserved from the selected map, and effective road attributes are reflected in snapshots. Reset creates a fresh processor from the original selected track.
+
 `EventQueue<T>.schedule({eventId, triggerTime, priority, payload})` assigns an increasing insertion sequence. `cancel(eventId)` removes the live ID, and `popDue(time)` returns uncancelled events ordered by ascending `(triggerTime, priority, insertionSequence)`. Lower priority numbers fire first. `peek`, live `size`, backing `storageSize`, heap counters and counter reset are available. Invalid IDs/times/priorities are rejected, and an ID may not be reused within one queue instance.
 
 Cancellation is lazy: the pending-ID map is the authoritative cancellation marker, while the heap entry remains until it reaches the top. `peek()` may discard cancelled entries and therefore increment extraction counters; callers must not read it as a side-effect-free rendering operation. Snapshots copy the envelope, not arbitrary generic payloads: treat payloads as immutable. `EventProcessor` copies its flat effect payloads when scheduled.

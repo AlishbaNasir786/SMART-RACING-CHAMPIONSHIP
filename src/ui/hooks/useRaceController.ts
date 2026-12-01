@@ -36,7 +36,7 @@ export function useRaceController(driver: RaceDriver) {
       const dt = last === undefined ? 0 : Math.min(0.1, Math.max(0, (timestamp - last) / 1000));
       last = timestamp;
       try {
-        driver.step(dt * (driver.kind === 'replay' ? speed : 1));
+        driver.step(dt * speed);
         const state = driver.getState();
         setReading({ state, error: null });
         if (state.phase === 'finished') { setPlaying(false); return; }

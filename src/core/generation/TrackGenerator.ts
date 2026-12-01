@@ -122,7 +122,11 @@ export class TrackGenerator {
 
       // 3. Compute MST to guarantee connectivity backbone — USE the returned MST edges
       //    (Bug fix: previously primMST result was discarded; now we capture mstEdges)
-      const { mstEdges } = primMST(rawVertices, candidateEdges);
+      const { mstEdges: tree } = primMST(rawVertices, candidateEdges);
+      if (tree.length !== rawVertices.length - 1) continue;
+      const mstEdges = tree.map(edge => ({ ...edge, id: edge.id.replace(/~rev$/, '') }));
+      const used = new Set(mstEdges.map(edge => edge.id));
+      for (const edge of candidateEdges) if (!used.has(edge.id)) mstEdges.push({ ...edge });
 
       // 4. Add 2 designated shortcut chords across the ring (augment MST backbone)
       const sc1From = 1;
@@ -157,20 +161,6 @@ export class TrackGenerator {
         isShortcut: true,
       });
 
-      // Add the spur to dead-end vertex (leaf — not part of ring MST)
-      mstEdges.push({
-        id: `road-spur`,
-        from: 2,
-        to: count,
-        distance: spurDist,
-        baseTime: 6,
-        fuelCost: 3,
-        difficulty: 3,
-        status: 'Open',
-        directed: false,
-        isShortcut: false,
-      });
-
       // Combined edge set: MST backbone + shortcuts + spur dead-end
       const allEdges = mstEdges;
 
@@ -181,6 +171,8 @@ export class TrackGenerator {
         minNitroPickups: 2,
         minStationSpacing: 120,
       });
+
+      if (!placement.success) continue;
 
       // 6. Validate complete circuit
       const validation = TrackValidator.validate(placement.vertices, allEdges);

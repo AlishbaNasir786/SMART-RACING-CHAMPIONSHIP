@@ -69,3 +69,19 @@ Results CSV contains raw seconds and final resources; JSON also includes setup a
 ## Review
 
 Run the required checks and tests, then configure a demo, complete it, inspect/export actual results, revisit the driver and restart it. Verify history is not duplicated on navigation and that a restart adds a separate run. Exercise provider errors, pending cancellation, mandatory infeasible resource advice, nonzero circuit IDs and rejected malformed preset paths. Joint review and production module integration remain pending.
+
+## Integrated physical rules (20 November 2026)
+
+Opponent fallback, on-route refuelling, actual-fuel forecasting and common recovery are specified in [opponent-rules.md](opponent-rules.md). The shortcut bot shares the fixed opponent's main loop and uses that loop when a shortcut closes.
+
+The engine now changes routes only at an explicitly stored current vertex. An occupied edge is completed after closure; changed graph state is applied to the next departure. All original graph/service/event/car state is reconstructed on restart. Waiting counts toward a shared 600-second deadline. Finish ties use racer ID; unfinished results use laps, checkpoints, elapsed time and ID. DNF awards no points or wins.
+
+Fuel certificates search (vertex, ordered waypoint index, discrete remaining fuel). Edge burn includes difficulty, rounded conservatively up to tenths; active stations can sell at most 40 per visit below 25%, with the configured stop time. The validator certifies all three offered laps, rather than merely checking that a station exists. Gameplay uses actual continuous burn and the same eligibility/capacity rules. Nitro may invalidate an earlier fuel plan; changes are reconsidered at the next vertex.
+
+Resource candidates are active fuel/nitro services. Their single Knapsack cost is an explicitly labelled estimate in tenths of a second of added detour time; utility scores are 45 for a fuel service and 35 for a nitro pickup. The 20-second scalar budget is separate from tank fuel and nitro capacity. Full starting nitro excludes extra nitro recommendations. A DP/Greedy selection is revalidated physically and inserts actual service waypoints in lap one, preserving the requested starting allocations. Competitors can consume shared pickups first, so the utility score is a recommendation rather than a guarantee of collection.
+
+Quick Race exposes generateCircuit(seed), which calls the same Prim/backtracking/validation pipeline used by the Lab. Generated circuits are registered with their original road costs and can be explored, raced and restarted. The official championship calendar remains the original three circuits.
+
+## Race visibility
+
+Two-way roads permit legal return trips for services or alternative routes. Road arrows show allowed directions; reversing cars immediately face their actual travel direction. Closely packed car sprites use deterministic lanes/visual stagger and simple optional floating names. Sprite spacing is presentation-only and does not change route progress, fuel, distances, rankings or finish times. Position-guide lines are hidden. Minimap markers also separate a pack. Circuit view/minimap fit actual track extents, including Desert Canyon; selecting Circuit view resets zoom to fit the full field.

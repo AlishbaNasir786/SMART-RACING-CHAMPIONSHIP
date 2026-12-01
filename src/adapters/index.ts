@@ -14,6 +14,7 @@
  */
 
 import { TrackGraph } from '../core/graph/TrackGraph';
+import { getCarProfile, type CarId } from '../core/cars';
 import { dijkstra } from '../core/algorithms/routing/dijkstra';
 import { astar } from '../core/algorithms/routing/astar';
 import { knapsackDP } from '../core/algorithms/resources/knapsackDP';
@@ -23,12 +24,13 @@ import { quickSort } from '../core/algorithms/sorting/quickSort';
 import { heapSort } from '../core/algorithms/sorting/heapSort';
 import { topK } from '../core/algorithms/sorting/topK';
 import { ChampionshipSession, racerNames } from './championship-session';
+import { TrackGenerator } from '../core/generation/TrackGenerator';
 import { primMST } from '../core/algorithms/mst/mst';
 import { placeTrackFeatures } from '../core/algorithms/backtracking/trackPlacement';
 import { RaceEngine } from '../core/engine/RaceEngine';
 import type { RaceEventInput } from '../core/events/EventProcessor';
 import { ResourceAdvisor } from '../core/resources/ResourceAdvisor';
-import { PRESET_WEIGHTS, MAX_FUEL, RESOURCE_UNIT } from '../core/config';
+import { PRESET_WEIGHTS, MAX_FUEL } from '../core/config';
 import type { Vertex, Edge, CostPreset, ChampionshipEntry, ResourceItem, RouteResult } from '../core/types';
 
 import type { PresetProvider, PresetRouteView } from '../ui/adapters/preset-view';
@@ -41,11 +43,13 @@ import type { TrackMapData, MapVertex } from '../ui/components/map/map-model';
 import type { LabAlgorithm } from '../ui/adapters/algorithm-lab';
 import { createDrivingDemo } from '../ui/fixtures/driving-demo';
 import { previewTrack } from '../ui/fixtures/preview-track';
+import { formulaPowertrain } from '../ui/adapters/formula-powertrain';
 import { racerPaints } from '../ui/styles/palette';
 
 import gpCircuitRaw from '../data/tracks/circuit-grand-prix.json';
 import dcCircuitRaw from '../data/tracks/circuit-desert-canyon.json';
 import cgCircuitRaw from '../data/tracks/circuit-city-grid.json';
+import rdCircuitRaw from '../data/tracks/circuit-route-divide.json';
 
 // ============================================================================
 // Helpers: Map Data Converters
@@ -263,9 +267,17 @@ export const productionChampionshipProvider: ChampionshipProvider = {
 // 3. Race Setup Provider & Live RaceDriver
 // ============================================================================
 
+const circuitSources = new Map<string, { name: string; vertices: Vertex[]; edges: Edge[]; mainRoute?: readonly number[] }>([
+  ['circuit-grand-prix', { name: gpCircuitRaw.name, vertices: gpCircuitRaw.vertices as Vertex[], edges: gpCircuitRaw.edges as Edge[] }],
+  ['circuit-desert-canyon', { name: dcCircuitRaw.name, vertices: dcCircuitRaw.vertices as Vertex[], edges: dcCircuitRaw.edges as Edge[] }],
+  ['circuit-city-grid', { name: cgCircuitRaw.name, vertices: cgCircuitRaw.vertices as Vertex[], edges: cgCircuitRaw.edges as Edge[] }],
+  ['circuit-route-divide', { name: rdCircuitRaw.name, vertices: rdCircuitRaw.vertices as Vertex[], edges: rdCircuitRaw.edges as Edge[], mainRoute: rdCircuitRaw.mainRoute }],
+]);
+
 const gpMap = toTrackMapData(gpCircuitRaw.name, gpCircuitRaw.vertices as Vertex[], gpCircuitRaw.edges as Edge[]);
 const dcMap = toTrackMapData(dcCircuitRaw.name, dcCircuitRaw.vertices as Vertex[], dcCircuitRaw.edges as Edge[]);
 const cgMap = toTrackMapData(cgCircuitRaw.name, cgCircuitRaw.vertices as Vertex[], cgCircuitRaw.edges as Edge[]);
+const rdMap: TrackMapData = { ...toTrackMapData(rdCircuitRaw.name, rdCircuitRaw.vertices as Vertex[], rdCircuitRaw.edges as Edge[]), annotations: rdCircuitRaw.annotations };
 
 const circuitsCatalog: CircuitChoice[] = [
   {
@@ -311,6 +323,14 @@ const circuitsCatalog: CircuitChoice[] = [
     eventsConfigurable: true,
   },
   {
+    id: 'circuit-route-divide',
+    title: 'Route Divide',
+    description: rdCircuitRaw.description,
+    kind: 'live', track: rdMap, lapOptions: [2, 3], defaultLaps: 2,
+    initialFuel: MAX_FUEL, nitroCapacity: 3, defaultNitro: 3,
+    presets: ['balanced', 'speed', 'economy', 'safety'], eventsConfigurable: true,
+  },
+  {
     id: 'driving-demo',
     title: previewTrack.name,
     description: 'Supplied-route demonstration. Four cars, ordered checkpoints and timed track events.',
@@ -331,9 +351,10 @@ class LiveEngineDriver implements RaceDriver {
   private readonly engine: RaceEngine;
   private readonly track: TrackMapData;
   private recorded = false;
+  private readonly gears = new Map<number, number>();
   private readonly recordResults?: (results: ReturnType<RaceEngine['getResults']>) => void;
 
-  constructor(engine: RaceEngine, track: TrackMapData, recordResults?: (results: ReturnType<RaceEngine['getResults']>) => void) {
+  constructor(engine: RaceEngine, track: TrackMapData, recordResults?: (results: ReturnType<RaceEngine['getResults']>) => void, private readonly carId?: CarId) {
     this.engine = engine;
     this.track = track;
     this.recordResults = recordResults;
@@ -354,6 +375,7 @@ class LiveEngineDriver implements RaceDriver {
 
   restart(): void {
     this.engine.restart();
+    this.gears.clear();
   }
 
   activateNitro(): void {
@@ -365,11 +387,24 @@ class LiveEngineDriver implements RaceDriver {
 
     const carViews: RacerView[] = s.cars.map((c) => {
       const idNum = c.id;
+      const profile = this.carId ? getCarProfile(c.isHuman ? this.carId : c.strategy === 'shortcut' ? 'mclaren-mcl38' : c.strategy === 'shortest-distance' ? 'ferrari-sf24' : 'redbull-rb20') : undefined;
+      const speedKph = c.speed * 3.6;
+      const powertrain = formulaPowertrain(speedKph, this.gears.get(c.id) ?? 0, c.braking);
+      this.gears.set(c.id, powertrain.gear);
       return {
         id: idNum,
-        label: c.name,
-        color: racerPaints[(idNum - 1) % racerPaints.length] ?? racerPaints[0],
-        location: { edge: c.edgeId, progress: c.progress, reverse: c.reverse },
+        label: c.isHuman ? `A* (${c.preset})` : c.strategy === 'shortcut' ? 'Dijkstra (Shortcuts)'
+          : c.strategy === 'shortest-distance' ? 'Dijkstra (Distance)' : 'Fixed Route',
+        plannedEdges: c.status === 'finished' || c.status === 'dnf' ? [] : c.routeEdgeIds.slice(c.routeIndex),
+        routeHistory: c.routeHistory,
+        routeChanges: c.routeChanges,
+        routingLabel: c.strategy === 'main-route' ? 'Fixed main route / Dijkstra detours'
+          : c.strategy === 'shortcut' ? 'Shortcut priority / Dijkstra (Speed)'
+          : c.strategy === 'shortest-distance' ? 'Dijkstra / shortest distance'
+          : `A* / ${c.preset}`,
+        color: profile?.color ?? racerPaints[(idNum - 1) % racerPaints.length] ?? racerPaints[0],
+        carModel: profile?.model, secondaryColor: profile?.secondary,
+        location: { edge: c.edgeId, progress: c.reverse ? 1 - c.progress : c.progress, reverse: c.reverse },
         isHuman: c.isHuman,
         position: c.position,
         status: c.status,
@@ -380,78 +415,74 @@ class LiveEngineDriver implements RaceDriver {
         nitroCapacity: c.nitroCapacity,
         lap: c.completedLaps,
         checkpoint: c.checkpoint,
-        speedKph: Math.round(c.speed * 1.8),
+        speedKph: Math.round(speedKph),
+        gear: powertrain.gear,
+        rpm: powertrain.rpm,
         braking: c.braking,
         boosting: c.nitroUntil > s.clock,
+        refueling: c.status !== 'dnf' && c.status !== 'finished' && c.stoppingUntil > s.clock,
+        refuelRemaining: c.status !== 'dnf' && c.status !== 'finished' ? Math.max(0, c.stoppingUntil - s.clock) : 0,
         finishTime: c.finishTime,
       };
     });
 
+    const liveTrack = toTrackMapData(this.track.name, s.vertices, s.edges);
     return {
       phase: s.phase,
       countdown: s.countdown,
       clock: s.clock,
       totalLaps: s.totalLaps,
       checkpointCount: s.checkpointCount,
-      track: this.track,
+      track: { ...this.track, ...liveTrack,
+        roads: liveTrack.roads.map(road => ({ ...road,
+          closureProgress: s.roadblocks.find(block => block.edgeId === road.id)?.progress })) },
       cars: carViews,
-      events: s.events,
+      events: s.events.map(event => {
+        const racer = s.cars.find(car => event.message.startsWith(`${car.name}:`));
+        const label = carViews.find(car => car.id === racer?.id)?.label;
+        return label && racer ? { ...event, message: label + event.message.slice(racer.name.length) } : event;
+      }),
       routeEdges: s.routeEdges,
     };
   }
 }
 
 function computeResourceAdvice(request: RaceSetupRequest): ResourceAdvice {
-  const circuit = circuitsCatalog.find((c) => c.id === request.circuitId);
-  if (!circuit) return { required: false, plans: [] };
-
-  // Extract pickup candidates with physically meaningful detour cost based on track geometry
-  const startPos = circuit.track.vertices.find((tv) => tv.kind === 'start') ?? circuit.track.vertices[0];
-  const items: ResourceItem[] = circuit.track.vertices
-    .filter((v) => v.kind === 'fuel' || v.kind === 'nitro')
-    .map((v) => {
-      const dist = Math.hypot(v.x - startPos.x, v.y - startPos.y);
-      const detourCost = Math.max(8, Math.round(dist / 35));
-      return {
-        id: `pickup-${v.id}`,
-        label: v.kind === 'fuel' ? `Fuel Depot at Vertex ${v.id}` : `Nitro Boost at Vertex ${v.id}`,
-        cost: detourCost,
-        benefit: v.kind === 'fuel' ? 45 : 35,
-      };
-    });
-
-  if (items.length === 0) {
-    items.push(
-      { id: 'opt-1', label: 'Safety fuel reserve', cost: 10, benefit: 25 },
-      { id: 'opt-2', label: 'Nitro boost charge', cost: 15, benefit: 35 },
-    );
-  }
-
-  const advisor = new ResourceAdvisor();
-  const advice = advisor.getRecommendations({ items, budget: 50 * RESOURCE_UNIT });
-
-  return {
-    required: true,
-    plans: advice.plans.map((p) => ({
-      id: p.id,
-      label: p.label,
-      method: p.method,
-      feasible: p.feasible,
-      explanation: p.explanation,
-      items: p.selectedIds,
-      cost: p.totalCost,
-      budget: p.budget,
-      budgetLabel: p.budgetLabel,
-    })),
-  };
+  const raw = circuitSources.get(request.circuitId);
+  if (!raw) return { required: false, plans: [] };
+  const graph = new TrackGraph(raw.vertices, raw.edges);
+  const start = raw.vertices.find(vertex => vertex.type === 'Start')!.id;
+  const checkpoints = raw.vertices.filter(vertex => vertex.type === 'Checkpoint').sort((a, b) => a.checkpointOrder! - b.checkpointOrder!).map(vertex => vertex.id);
+  const preset = request.preset ? (request.preset[0].toUpperCase() + request.preset.slice(1)) as CostPreset : 'Balanced';
+  const advice = new ResourceAdvisor().recommendForRace(graph, start, checkpoints, request.laps, request.initialNitro, preset);
+  return { required: advice.required, plans: advice.plans.map(plan => ({
+    id: plan.id, label: plan.label, method: plan.method, feasible: plan.feasible,
+    explanation: plan.explanation, items: plan.selectedIds, cost: plan.totalCost, budget: plan.budget, budgetLabel: plan.budgetLabel,
+  })) };
 }
 
 export const productionRaceSetupProvider: RaceSetupProvider = {
   circuits: circuitsCatalog,
+  defaultQuickCircuitId: 'circuit-route-divide',
   get championshipCircuitId() { return championship.nextCircuitId; },
   get championshipComplete() { return championship.complete; },
 
   getRecommendations: computeResourceAdvice,
+
+  generateCircuit(seed: number): CircuitChoice {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Use a uint32 generation seed.');
+    const id = `generated-${seed}`;
+    const existing = circuitsCatalog.find(circuit => circuit.id === id);
+    if (existing) return existing;
+    const raw = TrackGenerator.generate({ name: `Generated circuit ${seed}`, seed });
+    circuitSources.set(id, raw);
+    const circuit: CircuitChoice = {
+      id, title: raw.name, description: `Seed ${seed}: Prim backbone, extra roads, backtracking placement and physical validation.`,
+      kind: 'live', track: toTrackMapData(raw.name, raw.vertices, raw.edges), lapOptions: [2, 3], defaultLaps: 2,
+      initialFuel: MAX_FUEL, nitroCapacity: 3, defaultNitro: 3, presets: ['balanced', 'speed', 'economy', 'safety'], eventsConfigurable: true,
+    };
+    circuitsCatalog.push(circuit); return circuit;
+  },
 
   createRace(request: RaceSetupRequest): RaceDriver {
     validateSetupRequest(productionRaceSetupProvider, request);
@@ -460,37 +491,25 @@ export const productionRaceSetupProvider: RaceSetupProvider = {
         laps: request.laps,
         initialNitro: request.initialNitro,
         eventsEnabled: request.eventsEnabled,
+        carId: request.carId,
       });
     }
 
-    let raw: { name: string; vertices: unknown[]; edges: unknown[] } = gpCircuitRaw;
-    if (request.circuitId === 'circuit-desert-canyon') raw = dcCircuitRaw;
-    else if (request.circuitId === 'circuit-city-grid') raw = cgCircuitRaw;
-
-    const vertices = raw.vertices as Vertex[];
-    const edges = raw.edges as Edge[];
-    const circuitChoice = circuitsCatalog.find((c) => c.id === request.circuitId)!;
-
-    // Apply Resource Plan decisions (Bug 4 fix: resourcePlanId changes gameplay)
-    let initialFuel = circuitChoice.initialFuel;
-    let initialNitro = request.initialNitro ?? 2;
-
+    const raw = circuitSources.get(request.circuitId)!;
+    const vertices = raw.vertices;
+    const edges = raw.edges;
+    const circuitChoice = circuitsCatalog.find(c => c.id === request.circuitId)!;
+    const selectedServices: number[] = [];
     if (request.resourcePlanId) {
-      const advice = computeResourceAdvice(request);
-      const chosen = advice.plans.find((p) => p.id === request.resourcePlanId) ?? advice.plans[0];
-      if (chosen) {
-        const hasFuel = chosen.items.some((id) => id.includes('pickup-') || id.includes('opt-1'));
-        const hasNitro = chosen.items.some((id) => id.includes('nitro') || id.includes('opt-2'));
-        if (hasFuel) initialFuel = Math.min(MAX_FUEL, initialFuel + 10);
-        if (hasNitro) initialNitro = Math.min(3, initialNitro + 1);
-      }
+      const plan = computeResourceAdvice(request).plans.find(candidate => candidate.id === request.resourcePlanId);
+      if (!plan?.feasible) throw new Error('Select an available, physically feasible resource plan.');
+      selectedServices.push(...plan.items.map(id => Number(id.split('-').at(-1))));
     }
 
-    // Schedule events when enabled (Bug 2 fix: supply dynamic events)
+    // Fixed surface hazards accompany seeded, route-aware random road closures.
     const events: RaceEventInput[] = [];
     if (request.eventsEnabled) {
       const openEdge = edges.find((e) => !e.isShortcut && e.status === 'Open');
-      const scEdge = edges.find((e) => e.isShortcut);
       const secondEdge = edges.filter((e) => !e.isShortcut && e.status === 'Open')[2];
 
       if (openEdge) {
@@ -507,12 +526,6 @@ export const productionRaceSetupProvider: RaceSetupProvider = {
           effect: { type: 'oil-spill', edgeId: secondEdge.id, duration: 14, difficultyPenalty: 2, speedCap: 40 },
         });
       }
-      if (scEdge) {
-        events.push(
-          { eventId: 'shortcut-lockdown', triggerTime: 18, effect: { type: 'road-blockage', edgeId: scEdge.id, blocked: true } },
-          { eventId: 'shortcut-cleared', triggerTime: 36, effect: { type: 'road-blockage', edgeId: scEdge.id, blocked: false } },
-        );
-      }
     }
 
     const engine = new RaceEngine({
@@ -521,16 +534,20 @@ export const productionRaceSetupProvider: RaceSetupProvider = {
       edges,
       startVertexId: vertices.find((v) => v.type === 'Start')?.id ?? 0,
       laps: request.laps,
-      initialNitro,
-      initialFuel,
+      initialNitro: request.initialNitro,
+      initialFuel: circuitChoice.initialFuel,
+      selectedServices,
+      carId: request.carId,
+      mainRoute: raw.mainRoute,
       preset: request.preset
         ? (request.preset.charAt(0).toUpperCase() + request.preset.slice(1) as CostPreset)
         : 'Balanced',
       events: events.length > 0 ? events : undefined,
+      roadblockSeed: request.eventsEnabled ? Math.floor(Math.random() * 0x100000000) : undefined,
     });
 
     const recordResults = request.mode === 'championship' ? championship.prepare(request.circuitId) : undefined;
-    return new LiveEngineDriver(engine, circuitChoice.track, recordResults);
+    return new LiveEngineDriver(engine, circuitChoice.track, recordResults, request.carId);
   },
 };
 
@@ -579,6 +596,7 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
       let lastCounters = { expandedVertices: 0, relaxedEdges: 0, heapOps: 0, comparisons: 0 };
 
       const res = dijkstra(graph, source, target, preset, [], (step) => {
+        lastCounters = { ...step.counters };
         if (step.type === 'done') return;
         if (step.vertex !== undefined && !visited.includes(step.vertex)) visited.push(step.vertex);
         const cleanEdge = step.edge ? (step.edge.endsWith('~rev') ? step.edge.slice(0, -4) : step.edge) : undefined;
@@ -658,6 +676,7 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
       let lastCounters = { expandedVertices: 0, relaxedEdges: 0, heapOps: 0, comparisons: 0 };
 
       const res = astar(graph, source, target, preset, [], (step) => {
+        lastCounters = { ...step.counters };
         if (step.type === 'done') return;
         if (step.vertex !== undefined && !visited.includes(step.vertex)) visited.push(step.vertex);
         const cleanEdge = step.edge ? (step.edge.endsWith('~rev') ? step.edge.slice(0, -4) : step.edge) : undefined;
@@ -731,7 +750,11 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         },
       });
 
-      const plan = knapsackDP(items, budget);
+      const plan = knapsackDP(items, budget, step => emit({
+        type: 'choose', message: `Completed DP row for item ${step.itemIndex}.`,
+        counters: { dpStatesFilled: step.states, itemsConsidered: step.itemIndex },
+        table: { columns: ['Budget', 'Best benefit'], rows: step.values.map((value, index) => [index, value]) },
+      }));
 
       emit({
         type: 'done',
@@ -790,7 +813,15 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         },
       });
 
-      const plan = greedyKnapsack(items, budget);
+      const decisions = new Map<string, string>();
+      const plan = greedyKnapsack(items, budget, step => {
+        decisions.set(step.item.id, step.selected ? 'Selected' : 'Skipped');
+        emit({
+        type: step.selected ? 'choose' : 'reject', message: `${step.selected ? 'Selected' : 'Skipped'} ${step.item.label}.`,
+        counters: { itemsEvaluated: step.considered, selectedCount: step.selectedCount },
+        state: { cost: step.cost, benefit: step.benefit, budget },
+        table: { columns: ['ID', 'Cost', 'Benefit', 'Decision'], rows: items.map(item => [item.id, item.cost, item.benefit, decisions.get(item.id) ?? 'Pending']) },
+      }); });
 
       emit({
         type: 'done',
@@ -840,18 +871,23 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         type: 'init',
         message: `Starting Merge Sort for ${racers.length} championship racers.`,
         counters: { comparisons: 0 },
+        array: racers.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
           columns: ['ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
           rows: racers.map((r) => [r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
         },
       });
 
-      const res = mergeSort(racers);
+      const res = mergeSort(racers, step => emit({
+        type: 'compare', message: step.phase, counters: { comparisons: step.comparisons },
+        array: step.entries.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
+      }));
 
       emit({
         type: 'done',
         message: `Merge Sort complete in ${res.comparisons} comparisons. Leader: Racer ${res.sorted[0]?.racerId}.`,
         counters: { comparisons: res.comparisons },
+        array: res.sorted.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
           columns: ['Rank', 'ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
           rows: res.sorted.map((r, i) => [i + 1, r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
@@ -894,21 +930,26 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         type: 'init',
         message: `Starting Quick Sort (3-way partition) for ${racers.length} racers.`,
         counters: { comparisons: 0 },
+        array: racers.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
-          columns: ['ID', 'Points', 'Wins', 'Pos Sum'],
-          rows: racers.map((r) => [r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions]),
+          columns: ['ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
+          rows: racers.map((r) => [r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
         },
       });
 
-      const res = quickSort(racers);
+      const res = quickSort(racers, step => emit({
+        type: 'compare', message: step.phase, counters: { comparisons: step.comparisons },
+        array: step.entries.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
+      }));
 
       emit({
         type: 'done',
         message: `Quick Sort complete in ${res.comparisons} comparisons. Leader: Racer ${res.sorted[0]?.racerId}.`,
         counters: { comparisons: res.comparisons },
+        array: res.sorted.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
-          columns: ['Rank', 'ID', 'Points', 'Wins'],
-          rows: res.sorted.map((r, i) => [i + 1, r.racerId, r.totalPoints, r.wins]),
+          columns: ['Rank', 'ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
+          rows: res.sorted.map((r, i) => [i + 1, r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
         },
       });
 
@@ -944,21 +985,26 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         type: 'init',
         message: `Building sift-down heap for ${racers.length} racers.`,
         counters: { comparisons: 0 },
+        array: racers.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
-          columns: ['ID', 'Points', 'Wins'],
-          rows: racers.map((r) => [r.racerId, r.totalPoints, r.wins]),
+          columns: ['ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
+          rows: racers.map((r) => [r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
         },
       });
 
-      const res = heapSort(racers);
+      const res = heapSort(racers, step => emit({
+        type: 'compare', message: step.phase, counters: { comparisons: step.comparisons },
+        array: step.entries.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
+      }));
 
       emit({
         type: 'done',
         message: `Heap Sort complete in ${res.comparisons} comparisons.`,
         counters: { comparisons: res.comparisons },
+        array: res.sorted.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
-          columns: ['Rank', 'ID', 'Points'],
-          rows: res.sorted.map((r, i) => [i + 1, r.racerId, r.totalPoints]),
+          columns: ['Rank', 'ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
+          rows: res.sorted.map((r, i) => [i + 1, r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
         },
       });
 
@@ -996,17 +1042,22 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         type: 'init',
         message: `Extracting Top-${k} racers from ${racers.length} entries using size-${k} min-heap.`,
         counters: { comparisons: 0 },
+        array: racers.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
       });
 
-      const res = topK(racers, k);
+      const res = topK(racers, k, step => emit({
+        type: 'choose', message: step.phase, counters: { comparisons: step.comparisons },
+        array: step.entries.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
+      }));
 
       emit({
         type: 'done',
         message: `Top-${k} extraction complete: ${res.topK.map((r) => `Racer ${r.racerId}`).join(', ')}.`,
         counters: { comparisons: res.comparisons },
+        array: res.topK.map(entry => ({ label: entry.racerId, value: entry.totalPoints })),
         table: {
-          columns: ['Top Rank', 'ID', 'Points', 'Wins'],
-          rows: res.topK.map((r, i) => [i + 1, r.racerId, r.totalPoints, r.wins]),
+          columns: ['Top Rank', 'ID', 'Points', 'Wins', 'Pos Sum', 'Fastest Lap'],
+          rows: res.topK.map((r, i) => [i + 1, r.racerId, r.totalPoints, r.wins, r.sumOfFinishPositions, r.bestFastestLap ?? 'none']),
         },
       });
 
@@ -1040,14 +1091,18 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         counters: { expandedVertices: 0, relaxedEdges: 0, heapOps: 0, comparisons: 0 },
       });
 
-      const res = primMST(vertices, edges);
+      const treeVertices = new Set<number>(vertices.length ? [vertices[0].id] : []);
+      const res = primMST(vertices, edges, step => { treeVertices.add(step.vertex); emit({
+        type: 'choose', message: `Added vertex ${step.vertex} to the tree.`, counters: { ...step.counters },
+        graph: { vertex: step.vertex, visited: [...treeVertices], routeEdges: step.edgeIds.map(id => id.replace(/~rev$/, '')) },
+      }); });
       const mstEdgeIds = res.mstEdges.map((e) => (e.id.endsWith('~rev') ? e.id.slice(0, -4) : e.id));
 
       emit({
         type: 'done',
         message: `Prim MST built: ${res.mstEdges.length} edges, total weight ${res.totalWeight}.`,
         counters: { ...res.counters },
-        graph: { routeEdges: mstEdgeIds },
+        graph: { visited: [...treeVertices], routeEdges: mstEdgeIds },
         state: {
           treeEdges: res.mstEdges.length,
           totalWeight: res.totalWeight,
@@ -1073,7 +1128,7 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
     ],
     counterDescriptions: {
       backtracks: 'Backtracking steps.',
-      checkpoints: 'Checkpoints placed.',
+      assignments: 'Role assignments attempted.',
     },
     run(input, { track, emit }) {
       const { vertices, edges } = mapDataToCoreGraph(track);
@@ -1082,7 +1137,7 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
       emit({
         type: 'init',
         message: `Placing checkpoints (min: ${minCheckpoints}), fuel stations and pickups.`,
-        counters: { backtracks: 0, checkpoints: 0 },
+        counters: { backtracks: 0, assignments: 0 },
       });
 
       const res = placeTrackFeatures(vertices, edges, {
@@ -1090,14 +1145,19 @@ export const productionLabAlgorithms: readonly LabAlgorithm[] = [
         minFuelStations: 1,
         minNitroPickups: 1,
         minStationSpacing: 80,
-      });
+      }, step => emit({
+        type: step.phase === 'assign' ? 'choose' : 'backtrack', message: `${step.phase === 'assign' ? 'Assigned' : 'Restored'} ${step.role} at vertex ${step.vertex}.`,
+        counters: { backtracks: step.backtracks, assignments: step.assignments },
+        graph: { vertex: step.vertex, track: toTrackMapData(track.name, step.vertices, edges) },
+      }));
 
       const cpCount = res.vertices.filter((v) => v.type === 'Checkpoint').length;
 
       emit({
         type: 'done',
-        message: `Backtracking placement complete: ${cpCount} checkpoints assigned.`,
-        counters: { backtracks: res.backtracks, checkpoints: cpCount },
+        message: res.success ? `Backtracking placement complete: ${cpCount} checkpoints assigned.` : 'Placement failed; tentative assignments have been undone.',
+        counters: { backtracks: res.backtracks, assignments: res.assignments },
+        graph: { track: toTrackMapData(track.name, res.vertices, edges) },
         state: {
           success: res.success,
           checkpoints: cpCount,

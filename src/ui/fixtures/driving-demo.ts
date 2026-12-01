@@ -1,11 +1,12 @@
 import { RouteRace } from '../../core/engine/RouteRace';
+import { getCarProfile, type CarId } from '../../core/cars';
 import type { DrivingSetup } from '../../core/engine/RouteRace';
 import type { RaceDriver, RacerView } from '../adapters/race-view';
 import { previewTrack } from './preview-track';
 import { formulaPowertrain } from '../adapters/formula-powertrain';
 import { racerPaints } from '../styles/palette';
 
-export interface DrivingDemoOptions { laps?: number; initialNitro?: number; eventsEnabled?: boolean }
+export interface DrivingDemoOptions { laps?: number; initialNitro?: number; eventsEnabled?: boolean; carId?: CarId }
 
 /** Draft demonstration setup. Tunings are explicit, not frozen shared config. */
 export function drivingDemoSetup(options: DrivingDemoOptions = {}): DrivingSetup {
@@ -22,7 +23,7 @@ export function drivingDemoSetup(options: DrivingDemoOptions = {}): DrivingSetup
       return { id: road.id, from: road.from, to: road.to, distance, fuelCost: distance / 90, difficulty: road.shortcut ? 3 : 2, status: road.status === 'blocked' ? 'Blocked' : road.status === 'restricted' ? 'Restricted' : 'Open', directed: Boolean(road.directed), isShortcut: Boolean(road.shortcut), speedCap: road.status === 'restricted' ? 45 : undefined };
     }),
     racers: [
-      { id: 1, name: 'You', isHuman: true, speed: 86, route },
+      { id: 1, name: 'You', isHuman: true, speed: 86, route, carId: options.carId },
       { id: 2, name: 'Rival 01', isHuman: false, speed: 90, route },
       { id: 3, name: 'Rival 02', isHuman: false, speed: 83, route },
       { id: 4, name: 'Rival 03', isHuman: false, speed: 88, route },
@@ -49,16 +50,19 @@ export function createDrivingDemo(options: DrivingDemoOptions = {}): RaceDriver 
       const state = engine.getState();
       const cars: RacerView[] = new Array(state.cars.length);
       state.cars.forEach((car, index) => {
+        const profile = setup.racers[index].carId ? getCarProfile(setup.racers[index].carId!) : undefined;
         const speedKph = car.speed * 3.6;
         const powertrain = formulaPowertrain(speedKph, gears.get(car.id) ?? 0, car.braking);
         const { gear } = powertrain;
         gears.set(car.id, gear);
         cars[car.position - 1] = {
-          id: car.id, label: car.name, color: colors[index % colors.length], isHuman: car.isHuman, position: car.position,
+          id: car.id, label: car.name, color: profile?.color ?? colors[index % colors.length], carModel: profile?.model, secondaryColor: profile?.secondary, isHuman: car.isHuman, position: car.position,
           location: { edge: car.edgeId, progress: car.reverse ? 1 - car.progress : car.progress, reverse: car.reverse },
           laneOffset: index % 2 === 0 ? -9.5 : 9.5,
           status: car.status, statusReason: car.reason, fuel: Math.round(car.fuel * 10) / 10, fuelCapacity: setup.config.fuelCapacity,
           finishTime: car.finishTime,
+          refueling: car.status !== 'dnf' && car.status !== 'finished' && car.stoppingUntil > state.clock,
+          refuelRemaining: car.status !== 'dnf' && car.status !== 'finished' ? Math.max(0, car.stoppingUntil - state.clock) : 0,
           nitro: car.nitro, nitroCapacity: setup.config.nitroCapacity, lap: Math.min(setup.config.laps, car.completedLaps + 1), checkpoint: car.checkpoint,
           speedKph, gear, rpm: state.phase === 'countdown' ? 6500 + index * 120 : powertrain.rpm, braking: car.braking, boosting: car.nitroUntil > state.clock && car.status === 'racing',
         };

@@ -1,121 +1,46 @@
-/**
- * Experiment 5 Runner — Alishba (Milestone 8).
- * Benchmarks Merge Sort, Quick Sort, Heap Sort, and Top-k Selection.
- */
-
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { mergeSort } from '../../src/core/algorithms/sorting/mergeSort';
 import { quickSort } from '../../src/core/algorithms/sorting/quickSort';
 import { heapSort } from '../../src/core/algorithms/sorting/heapSort';
 import { topK } from '../../src/core/algorithms/sorting/topK';
+import { compare } from '../../src/core/championship/comparator';
 import type { ChampionshipEntry } from '../../src/core/types';
 import type { ExperimentBundle, ExperimentSample } from '../../src/shared/experiment-results';
 import type { ExperimentOptions } from '../shared/options';
 import { rankingDataset, rankingFamilies } from './datasets';
-import type { RankingDataset } from './datasets';
 
-export function runRanking(
-  options: ExperimentOptions,
-): Pick<ExperimentBundle, 'samples' | 'checks' | 'counterDescriptions' | 'methodology'> {
-  const samples: ExperimentSample[] = [];
-  const checks: ExperimentBundle['checks'] = [];
-
-  const K_PARAM = 5;
-
-  const algorithms: [string, (ds: RankingDataset) => { sorted: ChampionshipEntry[]; comparisons: number }][] = [
-    ['Merge Sort', (ds) => mergeSort(ds.entries)],
-    ['Quick Sort', (ds) => quickSort(ds.entries)],
-    ['Heap Sort', (ds) => heapSort(ds.entries)],
-    ['Top-K (k=5)', (ds) => {
-      const res = topK(ds.entries, K_PARAM);
-      return { sorted: res.topK, comparisons: res.comparisons };
-    }],
-  ];
-
-  const sizes = options.sizes ?? [10, 50, 100, 500];
-
-  for (const size of sizes) {
-    for (const [index, family] of rankingFamilies.entries()) {
-      const seed = (options.seed ^ Math.imul(size, 2654435761) ^ index) >>> 0;
-      const dataset = rankingDataset(size, family, seed);
-      const caseId = `${family}-${size}`;
-
-      const mergeRes = mergeSort(dataset.entries);
-      const quickRes = quickSort(dataset.entries);
-      const heapRes = heapSort(dataset.entries);
-      const topKRes = topK(dataset.entries, K_PARAM);
-
-      // Correctness oracle:
-      // 1. All full sorts must match in elements and order
-      const mergeIds = mergeRes.sorted.map((e) => e.racerId);
-      const quickIds = quickRes.sorted.map((e) => e.racerId);
-      const heapIds = heapRes.sorted.map((e) => e.racerId);
-
-      assert.deepEqual(quickIds, mergeIds, `QuickSort output does not match MergeSort in ${caseId}`);
-      assert.deepEqual(heapIds, mergeIds, `HeapSort output does not match MergeSort in ${caseId}`);
-
-      // 2. Top-k must match the first min(k, size) elements of MergeSort
-      const expectedTopK = mergeIds.slice(0, Math.min(K_PARAM, size));
-      const actualTopK = topKRes.topK.map((e) => e.racerId);
-      assert.deepEqual(actualTopK, expectedTopK, `Top-K output does not match prefix in ${caseId}`);
-
-      checks.push({
-        caseId,
-        description:
-          'Merge, Quick, and Heap sort output equivalence; strict tie-breaker order enforcement; Top-k prefix match.',
-        passed: true,
-      });
-
-      // Warm-ups
-      for (let warmup = 0; warmup < options.warmups; warmup++) {
-        for (const [, runAlgo] of algorithms) runAlgo(dataset);
-      }
-
-      // Measured runs
-      for (let run = 1; run <= options.runs; run++) {
-        const order = run % 2 === 0 ? algorithms : [...algorithms].reverse();
-        for (const [algorithm, execute] of order) {
-          const start = performance.now();
-          const result = execute(dataset);
-          const runtimeMs = performance.now() - start;
-
-          samples.push({
-            caseId,
-            family,
-            size,
-            seed,
-            algorithm,
-            phase: 'ranking',
-            run,
-            runtimeMs,
-            counters: {
-              comparisons: result.comparisons,
-              inputEntries: size,
-              outputEntries: result.sorted.length,
-            },
-          });
-        }
-      }
+export function runRanking(options: ExperimentOptions): Pick<ExperimentBundle, 'samples' | 'checks' | 'counterDescriptions' | 'methodology'> {
+  const samples: ExperimentSample[] = [], checks: ExperimentBundle['checks'] = [];
+  for (const size of options.sizes ?? [10, 50, 100, 500]) for (const [index, family] of rankingFamilies.entries()) {
+    const seed = (options.seed ^ Math.imul(size, 2654435761) ^ index) >>> 0;
+    const { entries } = rankingDataset(size, family, seed);
+    const ks = [...new Set([1, Math.min(5, size), Math.max(1, size - 1)])];
+    const algorithms: { name: string; k: number; run: () => { sorted: ChampionshipEntry[]; comparisons: number } }[] = [
+      { name: 'Merge Sort', k: size, run: () => mergeSort(entries) },
+      { name: 'Quick Sort', k: size, run: () => quickSort(entries) },
+      { name: 'Heap Sort', k: size, run: () => heapSort(entries) },
+      ...ks.map(k => ({ name: `Top-K (k=${k})`, k, run: () => { const result = topK(entries, k); return { sorted: result.topK, comparisons: result.comparisons }; } })),
+    ];
+    // Independent reference uses the native comparator sort only outside timing.
+    const expected = [...entries].sort(compare).map(entry => entry.racerId);
+    const caseId = `${family}-${size}`;
+    for (const algorithm of algorithms) assert.deepEqual(algorithm.run().sorted.map(entry => entry.racerId), expected.slice(0, algorithm.k));
+    checks.push({ caseId, description: `All full rankings match the total comparator; top-k prefixes checked for k=${ks.join(',')}.`, passed: true });
+    for (let warmup = 0; warmup < options.warmups; warmup++) for (const algorithm of algorithms) algorithm.run();
+    for (let run = 1; run <= options.runs; run++) for (const algorithm of run % 2 ? algorithms : [...algorithms].reverse()) {
+      const start = performance.now(), result = algorithm.run(), runtimeMs = performance.now() - start;
+      samples.push({ caseId, family, size, seed, algorithm: algorithm.name, phase: 'ranking', run, runtimeMs,
+        counters: { comparisons: result.comparisons, inputEntries: size, outputEntries: result.sorted.length, k: algorithm.k } });
     }
   }
-
-  return {
-    samples,
-    checks,
-    counterDescriptions: {
-      comparisons: 'Number of comparisons performed using the multi-level championship comparator.',
-      inputEntries: 'Number of championship racer records supplied.',
-      outputEntries: 'Number of sorted entries produced (k for top-k, n for full sorts).',
-    },
-    methodology: [
-      'Championship entries generated across four distinct input arrangements: random, nearly-sorted, reverse-sorted, and duplicate-heavy.',
-      'All sorting routines use the shared 5-tier championship comparator: points DESC, wins DESC, position sum ASC, fastest lap ASC, and racerId ASC.',
-      'Merge Sort provides a stable baseline O(n log n) divide-and-conquer implementation.',
-      'Quick Sort uses 3-way Dutch National Flag partitioning with median-of-three pivot selection to prevent quadratic degradation on duplicates.',
-      'Heap Sort uses in-place array heapification with sift-down.',
-      'Top-k maintains a size-k min-heap with reversed comparator for O(n log k) retrieval.',
-      'Timing measures only sorting operations; input copying, validation, and JSON encoding are strictly excluded.',
-    ],
-  };
+  return { samples, checks, counterDescriptions: {
+    comparisons: 'Actual total-comparator evaluations.', inputEntries: 'Input record count.', outputEntries: 'Output record count.', k: 'Requested prefix length (n for a full ranking).',
+  }, methodology: [
+    'Compare random, sorted, nearly-sorted, reverse-sorted and duplicate-heavy records using the same inputs and comparator.',
+    'Measure full Merge/Quick/Heap sorts against size-k heap retrieval at k=1, k=5 (bounded by n), and k=n-1.',
+    'Timing includes the working copy allocated by each public algorithm. Dataset generation, correctness checks, rendering and I/O are excluded.',
+    'Warm-up runs precede repeated measured runs. Algorithm order alternates. Native reference sorting occurs only in the untimed oracle.',
+    'Quick Sort uses median-of-three three-way partitioning; it retains a quadratic worst case despite good behavior on many duplicate-heavy inputs.',
+  ] };
 }

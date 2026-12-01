@@ -1,4 +1,4 @@
-/** Presentation gearbox for the supplied-route demo, not shared engine physics. */
+/** Presentation gearbox shared by live races and the supplied-route demo. */
 export const FORMULA_REDLINE = 14500;
 const shiftSpeeds = [98, 139, 177, 211, 242, 272, 300, 335];
 

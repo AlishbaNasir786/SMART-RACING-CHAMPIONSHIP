@@ -2,40 +2,47 @@ import { CarAudioVoice } from './CarAudioVoice';
 import { loadRacingSamples } from './racing-samples';
 import type { RacingSamples } from './racing-samples';
 import type { RaceSoundState } from './race-sound-state';
+import { DEFAULT_RACE_VOLUME } from './mix-config';
+import { createRaceEffects } from './race-effects';
+import type { RaceEffects } from './race-effects';
 
-/** Recorded multi-car field mix; audio sources are independent of race logic. */
+/** Sample-based multi-car field mix; audio sources are independent of race logic. */
 export class RacingAudio {
   private readonly master: GainNode;
   private readonly wind: GainNode;
   private readonly noise: AudioBufferSourceNode;
+  private readonly effects: RaceEffects;
   private readonly cars = new Map<number, CarAudioVoice>();
   private readonly cues = new Set<OscillatorNode>();
   private readonly abort = new AbortController();
   private samples: RacingSamples | undefined;
   private loading: Promise<void> | undefined;
   private active = false;
-  private volume = 0.35;
+  private volume = DEFAULT_RACE_VOLUME / 100;
   private disposed = false;
   private perspective = '';
+  private lastRaceClock = -Infinity;
+  private lastPhase: RaceSoundState['phase'] | undefined;
   private celebration: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly context: AudioContext, samples?: RacingSamples) {
     this.samples = samples;
+    this.effects = createRaceEffects(context);
     this.master = context.createGain(); this.master.gain.value = 0;
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -14; limiter.ratio.value = 8; limiter.attack.value = 0.004; limiter.release.value = 0.18;
     this.master.connect(limiter); limiter.connect(context.destination);
-    // Wind/air and mechanical textures only; engine and tyres use recordings.
+    // Shared texture for quiet transients; the engine and tyres use local samples.
     const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const values = buffer.getChannelData(0); let seed = 137; let brown = 0;
     for (let index = 0; index < values.length; index++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const white = seed / 2147483648 - 1;
       brown = (brown + 0.02 * white) / 1.02;
-      values[index] = brown * 2.5 + white * 0.22;
+      values[index] = brown * 1.5 + white * 0.03;
     }
     this.noise = context.createBufferSource(); this.noise.buffer = buffer; this.noise.loop = true;
-    const filter = context.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1100;
+    const filter = context.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 700;
     this.wind = context.createGain(); this.wind.gain.value = 0;
     this.noise.connect(filter); filter.connect(this.wind); this.wind.connect(this.master); this.noise.start();
   }
@@ -65,16 +72,20 @@ export class RacingAudio {
   update(frame: RaceSoundState): void {
     if (this.disposed || !this.samples) return;
     const perspective = `${frame.listener.carId}-${frame.listener.overview}`;
-    if (perspective !== this.perspective) { this.cars.forEach((voice) => voice.resetMotionHistory()); this.perspective = perspective; }
+    if (frame.clock < this.lastRaceClock || (frame.phase === 'running' && this.lastPhase !== 'running')) this.cars.forEach(voice => voice.resetTelemetry());
+    this.lastRaceClock = frame.clock;
+    this.lastPhase = frame.phase;
+    if (perspective !== this.perspective) { this.cars.forEach((voice) => voice.resetPerspective()); this.perspective = perspective; }
     const ids = new Set(frame.cars.map((car) => car.id));
+    const pitFocus = frame.phase === 'running' && frame.cars.some(car => car.id === frame.listener.carId && car.running && car.refueling);
     for (const [id, voice] of this.cars) if (!ids.has(id)) { voice.dispose(); this.cars.delete(id); }
     for (const car of frame.cars) {
       let voice = this.cars.get(car.id);
-      if (!voice) { voice = new CarAudioVoice(this.context, this.samples, this.noise, this.master, car.id); this.cars.set(car.id, voice); }
-      voice.update(car, frame);
+      if (!voice) { voice = new CarAudioVoice(this.context, this.samples, this.effects, this.noise, this.master, car.id); this.cars.set(car.id, voice); }
+      voice.update(car, frame, pitFocus);
     }
-    const focus = frame.cars.find((car) => car.id === frame.listener.carId);
-    this.wind.gain.setTargetAtTime(focus?.running ? Math.min(0.035, focus.speedKph / 9000) : 0, this.context.currentTime, 0.1);
+    // Recorded engines provide the ambience; continuous synthetic wind adds hiss.
+    this.wind.gain.setTargetAtTime(0, this.context.currentTime, 0.1);
   }
   countdown(go = false): void { this.tone(go ? 1046 : 523, 0, go ? 0.22 : 0.1, 0.12); }
   async finish(): Promise<void> {

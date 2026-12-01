@@ -1,27 +1,34 @@
-/**
- * RaceEngine — Alishba (Milestone 6).
- *
- * Full-featured live race execution engine.
- *  - Dynamic graph routing via Dijkstra, A*, and checkpoint legPlanner.
- *  - 3 deterministic opponent bots with distinct strategies (MainRoute, Shortcut, ShortestDistance).
- *  - EventProcessor integration for dynamic road blockages, oil spills, speed caps.
- *  - Fuel consumption with difficulty multipliers; pit-stop refuelling.
- *  - Nitro boost mechanics (1.5x speed, 2x fuel burn, 4s duration).
- *  - Strict checkpoint progression and lap validation.
- *  - Generates RaceResult records with official championship scoring.
- *
- * Rules (AGENTS.md): No UI imports; pure core logic; deterministic.
- */
+// =============================================================================
+// Race Engine — Core Simulation & Game Rules (Alishba & Jibran)
+// =============================================================================
+// Deterministic fixed-step physics engine (120 Hz) driving race sessions:
+//   - Laps: 1 to 3 laps through all mandatory checkpoints in sequential order.
+//   - Route Planning: Handled via A* (Human/Balanced) or Bot strategies.
+//   - Dynamic Road Closures: Racers complete their current road, then choose a
+//     new legal route at the next vertex (or wait if no route is open).
+//   - Pit Stop Refueling: Below 25% fuel, car stops for 2.0s to buy up to 40 units.
+//   - Nitro Boost: Boosts speed by 1.5x for 4s, burns 2x fuel during boost.
+//   - Finish Order & Points: Awarded according to official championship points table.
+//
+// Rules (AGENTS.md):
+//   - Pure core logic; no UI/DOM/React imports.
+//   - Deterministic tie-breaking on arrival times and car IDs.
+// =============================================================================
 
 import { TrackGraph } from '../graph/TrackGraph';
+import { getCarProfile, type CarId } from '../cars';
 import { dijkstra } from '../algorithms/routing/dijkstra';
-import { planRoute } from '../algorithms/routing/legPlanner';
+import { astar } from '../algorithms/routing/astar';
 import { EventProcessor } from '../events/EventProcessor';
 import type { EventWorld, RaceEventInput } from '../events/EventProcessor';
 import { MainRouteBot } from './opponents/MainRouteBot';
 import { ShortcutBot } from './opponents/ShortcutBot';
 import { ShortestDistanceBot } from './opponents/ShortestDistanceBot';
-import type { Vertex, Edge, EdgeStatus, CostPreset, RaceResult, RouteResult } from '../types';
+import { forecastRouteFuel } from './opponents/routePolicy';
+import { planFuelJourney, edgeFuel, belowRefuelThreshold } from '../resources/FuelJourney';
+import type { FuelJourney } from '../resources/FuelJourney';
+import { raceWaypoints } from '../resources/raceWaypoints';
+import type { Vertex, Edge, EdgeStatus, CostPreset, RaceResult, CostWeights } from '../types';
 import {
   MAX_FUEL,
   INITIAL_NITRO,
@@ -30,189 +37,323 @@ import {
   NITRO_DURATION_SECONDS,
   NITRO_FUEL_MULTIPLIER,
   REFUEL_STOP_SECONDS,
-  REFUEL_THRESHOLD,
   MAX_STATION_PURCHASE,
-  fuelMultiplier,
+  RACE_TIME_LIMIT_SECONDS,
   pointsForPosition,
 } from '../config';
 
+// -----------------------------------------------------------------------------
+// Engine Configuration Interfaces
+// -----------------------------------------------------------------------------
+
 export interface RacerConfig {
-  id: number;
-  name: string;
-  isHuman: boolean;
-  speed: number;
+  id:        number;
+  name:      string;
+  isHuman:   boolean;
+  speed:     number;
   strategy?: 'player' | 'main-route' | 'shortcut' | 'shortest-distance';
-  preset?: CostPreset;
-  fuel?: number;
+  preset?:   CostPreset;
+  fuel?:     number;
+  carId?:    CarId;
 }
 
 export interface EngineSetup {
-  trackName: string;
-  vertices: readonly Vertex[];
-  edges: readonly Edge[];
-  startVertexId: number;
-  laps?: number;
-  initialNitro?: number;
-  initialFuel?: number;
-  racers?: readonly RacerConfig[];
-  preset?: CostPreset;
-  events?: readonly RaceEventInput[];
+  trackName:          string;
+  vertices:           readonly Vertex[];
+  edges:              readonly Edge[];
+  startVertexId:      number;
+  laps?:              number;
+  initialNitro?:      number;
+  initialFuel?:       number;
+  racers?:            readonly RacerConfig[];
+  preset?:            CostPreset;
+  events?:            readonly RaceEventInput[];
+  /** Enables reproducible random closures; a new race supplies a fresh uint32 seed. */
+  roadblockSeed?:     number;
+  selectedServices?:  readonly number[];
+  /** Circuit-authored main loop for the fixed-route opponent. */
+  mainRoute?:         readonly number[];
+  /** Player chassis; opponents retain their deterministic strategies. */
+  carId?:             CarId;
+}
+
+export interface EngineRoadTraversal {
+  edgeId: string;
+  from: number;
+  to: number;
+  lap: number;
+  time: number;
+  retreat: boolean;
+  completed: boolean;
+  interrupted: boolean;
+  detourIndex?: number;
+}
+
+export interface EngineRouteChange {
+  time: number;
+  lap: number;
+  from: number;
+  blockedEdges: string[];
+  originalEdges: string[];
+  alternativeEdges: string[];
 }
 
 export interface EngineCarState {
-  id: number;
-  name: string;
-  isHuman: boolean;
-  position: number;
-  status: 'racing' | 'finished' | 'dnf' | 'waiting';
-  reason?: string;
-  route: number[];
-  routeIndex: number;
-  edgeId: string;
-  progress: number;
-  reverse: boolean;
-  speed: number;
-  fuel: number;
-  fuelCapacity: number;
-  nitro: number;
+  id:            number;
+  name:          string;
+  isHuman:       boolean;
+  position:      number;
+  status:        'racing' | 'finished' | 'dnf' | 'waiting';
+  reason?:       string;
+  currentVertex: number;
+  route:         number[];
+  routeEdgeIds:  string[];
+  routeIndex:    number;
+  edgeId:        string;
+  progress:      number;
+  reverse:       boolean;
+  speed:         number;
+  fuel:          number;
+  fuelCapacity:  number;
+  nitro:         number;
   nitroCapacity: number;
-  nitroUntil: number;
+  nitroUntil:    number;
   completedLaps: number;
-  checkpoint: number;
-  distance: number;
-  finishTime: number | null;
+  checkpoint:    number;
+  distance:      number;
+  finishTime:    number | null;
   stoppingUntil: number;
-  braking: boolean;
-  lapStartTime: number;
-  fastestLap: number | null;
+  braking:       boolean;
+  lapStartTime:  number;
+  fastestLap:    number | null;
+  elapsedTime:   number;
+  routeHistory: EngineRoadTraversal[];
+  routeChanges: EngineRouteChange[];
 }
 
 export interface EngineFeedMessage {
-  id: string;
-  time: number;
+  id:      string;
+  time:    number;
   message: string;
 }
 
+// Fixed timestep for deterministic simulation physics (120 Hz)
 const FIXED_STEP = 1 / 120;
+const TIME_LIMIT = RACE_TIME_LIMIT_SECONDS;
+
+const canonical = (id: string) => (id.endsWith('~rev') ? id.slice(0, -4) : id);
+const distanceWeights: CostWeights = { distance: 1, time: 0, fuel: 0, difficulty: 0, obstacle: 0 };
 
 export class RaceEngine {
   readonly trackName: string;
-  private readonly graph: TrackGraph;
+
+  private graph:           TrackGraph;
+  private readonly setup:  EngineSetup;
   private readonly startId: number;
   private readonly totalLaps: number;
   private readonly initialNitro: number;
   private readonly initialFuel: number;
-  private readonly checkpointIds: number[] = [];
+  private readonly checkpointIds: number[];
+
   private readonly cars: EngineCarState[] = [];
   private processor!: EventProcessor;
-  private readonly feed: EngineFeedMessage[] = [];
-  private readonly botMap = new Map<number, MainRouteBot | ShortcutBot | ShortestDistanceBot>();
-  /** Stores original event inputs so restart() can recreate the processor cleanly. */
   private readonly initialEvents: readonly RaceEventInput[];
 
-  private phase: 'ready' | 'countdown' | 'running' | 'finished' = 'ready';
-  private time: number = -3; // 3-second countdown
-  private accumulator = 0;
-  private sequence = 0;
-  private results: RaceResult[] = [];
+  private readonly feed:        EngineFeedMessage[] = [];
+  private readonly definitions = new Map<number, RacerConfig>();
+  private readonly bots        = new Map<number, MainRouteBot | ShortcutBot | ShortestDistanceBot>();
+  private readonly goals       = new Map<number, number[]>();
+  private readonly atVertex    = new Set<number>();
+  private readonly dirty       = new Set<number>();
+  private readonly retreating = new Set<number>();
+  private readonly history = new Map<number, { edgeId: string; reverse: boolean }[]>();
+  private readonly roadblocks = new Map<string, number>();
+  private readonly closureStops = new Map<number, { progress: number; deceleration: number; turnAt?: number }>();
+  private readonly closureCounts = new Map<number, number>();
+  private readonly pendingClosures = new Map<number, { blockedEdges: string[]; originalEdges: string[] }>();
+
+  private phase:       'ready' | 'countdown' | 'running' | 'finished' = 'ready';
+  private time:        number = -3; // 3-second starting countdown before lights out
+  private accumulator: number = 0;
+  private sequence:    number = 0;
+  private results:     RaceResult[] = [];
+  private roadblockRandom = 0;
+  private nextRoadblockAt = Infinity;
+  private roadblockSequence = 0;
+
+  // ---------------------------------------------------------------------------
+  // Constructor
+  // ---------------------------------------------------------------------------
 
   constructor(setup: EngineSetup) {
-    this.trackName = setup.trackName;
-    this.totalLaps = setup.laps ?? 2;
-    this.startId = setup.startVertexId;
+    this.setup        = structuredClone(setup);
+    this.trackName    = setup.trackName;
+    this.startId      = setup.startVertexId;
+    this.totalLaps    = setup.laps ?? 2;
     this.initialNitro = setup.initialNitro ?? INITIAL_NITRO;
-    this.initialFuel = setup.initialFuel ?? MAX_FUEL;
-    this.initialEvents = setup.events ? [...setup.events] : [];
+    this.initialFuel  = setup.initialFuel ?? MAX_FUEL;
 
-    // 1. Build TrackGraph
-    this.graph = new TrackGraph(setup.vertices, setup.edges);
+    if (!Number.isInteger(this.totalLaps) || this.totalLaps < 1 || this.totalLaps > 3) {
+      throw new Error('Laps must be between one and three.');
+    }
+    if (!Number.isFinite(this.initialFuel) || this.initialFuel <= 0 || this.initialFuel > MAX_FUEL) {
+      throw new Error('Invalid starting fuel.');
+    }
+    if (!Number.isInteger(this.initialNitro) || this.initialNitro < 0 || this.initialNitro > MAX_NITRO) {
+      throw new Error('Invalid starting nitro.');
+    }
+    if (setup.roadblockSeed !== undefined && (!Number.isInteger(setup.roadblockSeed) || setup.roadblockSeed < 0 || setup.roadblockSeed > 0xffffffff)) {
+      throw new Error('Road closure seed must be a uint32.');
+    }
 
-    // 2. Identify and validate mandatory checkpoints
-    const checkpoints = setup.vertices
+    this.initialEvents = structuredClone(setup.events ?? []);
+    this.graph         = new TrackGraph(setup.vertices, setup.edges);
+
+    if (!this.graph.getVertex(this.startId)) {
+      throw new Error('Start vertex does not exist.');
+    }
+
+    // Extract checkpoints sorted by their 1-based order
+    this.checkpointIds = setup.vertices
       .filter((v) => v.type === 'Checkpoint')
-      .sort((a, b) => (a.checkpointOrder ?? 0) - (b.checkpointOrder ?? 0));
-    this.checkpointIds = checkpoints.map((c) => c.id);
+      .sort((a, b) => a.checkpointOrder! - b.checkpointOrder!)
+      .map((v) => v.id);
 
-    // 3. Connect EventProcessor via EventWorld
+    // Validate authored main route if provided
+    if (setup.mainRoute) {
+      const route       = setup.mainRoute;
+      const checkpoints = route.filter((id) => this.checkpointIds.includes(id));
+
+      const isValidLoop =
+        route[0] === this.startId &&
+        route[route.length - 1] === this.startId &&
+        checkpoints.length === this.checkpointIds.length &&
+        checkpoints.every((id, idx) => id === this.checkpointIds[idx]) &&
+        route.slice(1).every((id, idx) =>
+          this.graph.getAllNeighborEdges(route[idx]).some((e) => e.to === id),
+        );
+
+      if (!isValidLoop) {
+        throw new Error('The main route must be a legal loop through every checkpoint in order.');
+      }
+    }
+
+    this.initializeCars();
     this._initProcessor();
+  }
 
-    // 4. Set up racers with distinct strategies
-    const racers = setup.racers ?? [
-      { id: 1, name: 'Player', isHuman: true, speed: 85, preset: setup.preset ?? 'Balanced' },
-      { id: 2, name: 'Main Apex', isHuman: false, speed: 88, strategy: 'main-route' },
-      { id: 3, name: 'Shortcut Phantom', isHuman: false, speed: 83, strategy: 'shortcut' },
-      { id: 4, name: 'Metric Shadow', isHuman: false, speed: 86, strategy: 'shortest-distance' },
+  // ---------------------------------------------------------------------------
+  // Car Grid Setup & Initial Path Planning
+  // ---------------------------------------------------------------------------
+
+  private initializeCars(): void {
+    this.cars.length = 0;
+    this.definitions.clear();
+    this.bots.clear();
+    this.goals.clear();
+    this.atVertex.clear();
+    this.dirty.clear();
+    this.retreating.clear();
+    this.history.clear();
+    this.roadblocks.clear();
+    this.closureStops.clear();
+    this.closureCounts.clear();
+    this.pendingClosures.clear();
+
+    const definitions: readonly RacerConfig[] = this.setup.racers ?? [
+      { id: 1, name: 'Player', isHuman: true, speed: 85, preset: this.setup.preset ?? 'Balanced', carId: this.setup.carId },
+      { id: 2, name: 'Main Apex', isHuman: false, speed: 88, strategy: 'main-route' as const, carId: this.setup.carId ? 'redbull-rb20' : undefined },
+      { id: 3, name: 'Shortcut Phantom', isHuman: false, speed: 83, strategy: 'shortcut' as const, carId: this.setup.carId ? 'mclaren-mcl38' : undefined },
+      { id: 4, name: 'Metric Shadow', isHuman: false, speed: 86, strategy: 'shortest-distance' as const, carId: this.setup.carId ? 'ferrari-sf24' : undefined },
     ];
 
-    racers.forEach((def, index) => {
-      const fullPath: number[] = [this.startId];
+    // Compute main route loop for the MainRouteBot if not explicitly provided
+    const main = this.setup.mainRoute ? [...this.setup.mainRoute] : [this.startId];
+    if (!this.setup.mainRoute) {
+      const mainGraph = new TrackGraph(this.setup.vertices, this.setup.edges.filter((e) => !e.isShortcut));
+      let current = this.startId;
 
-      if (!def.isHuman) {
-        const strat = def.strategy ?? 'main-route';
-        if (strat === 'shortcut') {
-          this.botMap.set(def.id, new ShortcutBot(`bot-${def.id}`, def.name));
-          const legs = planRoute(this.graph, this.startId, this.checkpointIds, this.startId, 'Speed');
-          for (const leg of legs) {
-            if (leg && leg.path.length > 1) fullPath.push(...leg.path.slice(1));
-          }
-        } else if (strat === 'shortest-distance') {
-          this.botMap.set(def.id, new ShortestDistanceBot(`bot-${def.id}`, def.name));
-          const distWeights = { distance: 1.0, time: 0, fuel: 0, difficulty: 0, obstacle: 0 };
-          let cur = this.startId;
-          for (const wp of [...this.checkpointIds, this.startId]) {
-            const leg = dijkstra(this.graph, cur, wp, distWeights);
-            if (leg && leg.path.length > 1) {
-              fullPath.push(...leg.path.slice(1));
-              cur = wp;
-            }
-          }
-        } else {
-          // Main route bot gets and stores the pre-computed balanced main route
-          const legs = planRoute(this.graph, this.startId, this.checkpointIds, this.startId, 'Balanced');
-          for (const leg of legs) {
-            if (leg && leg.path.length > 1) fullPath.push(...leg.path.slice(1));
-          }
-          this.botMap.set(def.id, new MainRouteBot(`bot-${def.id}`, def.name, fullPath));
+      for (const goal of [...this.checkpointIds, this.startId]) {
+        const route = dijkstra(mainGraph, current, goal, 'Balanced');
+        if (!route) {
+          main.length = 0;
+          break;
         }
-      } else {
-        const preset: CostPreset = def.preset ?? 'Balanced';
-        const legs = planRoute(this.graph, this.startId, this.checkpointIds, this.startId, preset);
-        for (const leg of legs) {
-          if (leg && leg.path.length > 1) fullPath.push(...leg.path.slice(1));
+        main.push(...route.path.slice(1));
+        current = goal;
+      }
+    }
+
+    const mainBot = new MainRouteBot('main', 'Main route', main);
+    mainBot.prepare(this.graph);
+
+    for (const [index, definition] of definitions.entries()) {
+      if (definition.carId) getCarProfile(definition.carId);
+      if (this.definitions.has(definition.id)) throw new Error('Duplicate racer ID.');
+      this.definitions.set(definition.id, definition);
+
+      // Mandatory sequence of goal vertices for the entire race
+      const goals = raceWaypoints(
+        this.graph,
+        this.startId,
+        this.checkpointIds,
+        this.totalLaps,
+        definition.isHuman ? this.setup.selectedServices : [],
+      );
+      this.goals.set(definition.id, goals);
+
+      // Wire AI bot strategies
+      if (!definition.isHuman) {
+        if (definition.strategy === 'shortcut') {
+          this.bots.set(definition.id, new ShortcutBot('shortcut', definition.name, mainBot));
+        } else if (definition.strategy === 'shortest-distance') {
+          this.bots.set(definition.id, new ShortestDistanceBot());
+        } else {
+          this.bots.set(definition.id, mainBot);
         }
       }
 
-      // Find initial edge
-      const edge = this._findEdgeBetween(fullPath[fullPath.length - 2] ?? this.startId, this.startId);
-      const gridOffset = Math.min((edge ? edge.distance * 0.8 : 20), index * 18);
-
-      this.cars.push({
-        id: def.id,
-        name: def.name,
-        isHuman: def.isHuman,
-        position: index + 1,
-        status: 'racing',
-        route: fullPath,
-        routeIndex: -1,
-        edgeId: edge ? edge.id : '',
-        progress: edge ? 1 - gridOffset / edge.distance : 0,
-        reverse: edge ? edge.to === (fullPath[fullPath.length - 2] ?? this.startId) : false,
-        speed: 0,
-        fuel: def.fuel ?? this.initialFuel,
-        fuelCapacity: this.initialFuel,
-        nitro: def.isHuman ? this.initialNitro : INITIAL_NITRO,
+      // Initial racer state
+      const car: EngineCarState = {
+        id:            definition.id,
+        name:          definition.name,
+        isHuman:       definition.isHuman,
+        position:      index + 1,
+        currentVertex: this.startId,
+        status:        'racing',
+        route:         [this.startId],
+        routeEdgeIds:  [],
+        routeIndex:    0,
+        edgeId:        canonical(this.graph.getAllNeighborEdges(this.startId)[0]?.id ?? ''),
+        progress:      0,
+        reverse:       false,
+        speed:         0,
+        fuel:          definition.fuel ?? this.initialFuel,
+        fuelCapacity:  MAX_FUEL,
+        nitro:         this.initialNitro,
         nitroCapacity: MAX_NITRO,
-        nitroUntil: -1,
+        nitroUntil:    -1,
         completedLaps: 0,
-        checkpoint: 0,
-        distance: -gridOffset,
-        finishTime: null,
+        checkpoint:    0,
+        distance:      0,
+        finishTime:    null,
         stoppingUntil: 0,
-        braking: false,
-        lapStartTime: 0,
-        fastestLap: null,
-      });
-    });
+        braking:       false,
+        lapStartTime:  0,
+        fastestLap:    null,
+        elapsedTime:   0,
+        routeHistory: [],
+        routeChanges: [],
+      };
+
+      this.cars.push(car);
+      this.history.set(car.id, []);
+      this.atVertex.add(car.id);
+      this.dirty.add(car.id);
+
+      // Plan initial route
+      this.planCar(car);
+    }
   }
 
   private _initProcessor(): void {
@@ -221,18 +362,20 @@ export class RaceEngine {
         const edge = this.graph.getEdge(id);
         if (!edge) return undefined;
         return {
-          status: edge.status,
+          status:     edge.status,
           difficulty: edge.difficulty,
-          speedCap: edge.speedCap,
+          speedCap:   edge.speedCap,
           isShortcut: edge.isShortcut,
         };
       },
+
       getVertex: (id) => {
         const vertex = this.graph.getVertex(id);
         if (!vertex) return undefined;
         const type = vertex.type === 'FuelStation' || vertex.type === 'NitroPickup' ? vertex.type : 'Other';
         return { type, active: vertex.active };
       },
+
       setEdgeState: (id, state) => {
         const edge = this.graph.getEdge(id);
         if (edge) {
@@ -241,7 +384,7 @@ export class RaceEngine {
             difficulty: number;
             speedCap?: number;
           };
-          mutableEdge.status = state.status;
+          mutableEdge.status     = state.status;
           mutableEdge.difficulty = state.difficulty;
           if (state.speedCap !== undefined) {
             mutableEdge.speedCap = state.speedCap;
@@ -256,7 +399,7 @@ export class RaceEngine {
               difficulty: number;
               speedCap?: number;
             };
-            mutableRev.status = state.status;
+            mutableRev.status     = state.status;
             mutableRev.difficulty = state.difficulty;
             if (state.speedCap !== undefined) {
               mutableRev.speedCap = state.speedCap;
@@ -266,6 +409,7 @@ export class RaceEngine {
           }
         }
       },
+
       setVertexActive: (id, active) => {
         this.graph.setStationActive(id, active);
       },
@@ -275,442 +419,752 @@ export class RaceEngine {
     for (const ev of this.initialEvents) {
       this.processor.schedule(ev);
     }
+    this.roadblockRandom = this.setup.roadblockSeed ?? 0;
+    this.roadblockSequence = 0;
+    this.nextRoadblockAt = this.setup.roadblockSeed === undefined ? Infinity : 6 + this.randomRoadblockValue() * 4;
   }
 
-  // -------------------------------------------------------------------------
-  // Control methods
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Lifecycle & User Controls
+  // ---------------------------------------------------------------------------
 
+  /** Begin start countdown sequence. */
   start(): void {
     if (this.phase === 'ready') {
-      this.phase = this.time < 0 ? 'countdown' : 'running';
+      this.phase = 'countdown';
     }
   }
 
+  /** Reset engine to starting grid. */
   restart(): void {
-    // Reset to ready phase
-    this.phase = 'ready';
-    this.time = -3;
-    this.accumulator = 0;
-    this.feed.length = 0;
-    this.results = [];
+    this.graph        = new TrackGraph(this.setup.vertices, this.setup.edges);
+    this.phase        = 'ready';
+    this.time         = -3;
+    this.accumulator  = 0;
+    this.sequence     = 0;
+    this.feed.length  = 0;
+    this.results      = [];
 
-    // Recreate processor cleanly so internal clock starts at 0 without monotonic time error
+    this.initializeCars();
     this._initProcessor();
-
-    for (const car of this.cars) {
-      car.status = 'racing';
-      car.reason = undefined;
-      car.routeIndex = -1;
-      car.progress = 0;
-      car.speed = 0;
-      car.fuel = this.initialFuel;
-      car.nitro = car.isHuman ? this.initialNitro : INITIAL_NITRO;
-      car.nitroUntil = -1;
-      car.completedLaps = 0;
-      car.checkpoint = 0;
-      car.finishTime = null;
-      car.stoppingUntil = 0;
-      car.braking = false;
-      car.lapStartTime = 0;
-      car.fastestLap = null;
-    }
   }
 
+  /** Activate nitro boost on the specified racer (defaults to human player). */
   activateNitro(racerId?: number): boolean {
-    const car = racerId !== undefined ? this.cars.find((c) => c.id === racerId) : this.cars.find((c) => c.isHuman);
-    if (!car || this.phase !== 'running' || car.status !== 'racing') return false;
-    if (car.nitro <= 0 || car.nitroUntil > this.time) return false;
+    const car = this.cars.find((c) => (racerId === undefined ? c.isHuman : c.id === racerId));
+
+    if (
+      !car ||
+      this.phase !== 'running' ||
+      car.status !== 'racing' ||
+      car.stoppingUntil > this.time ||
+      car.nitro <= 0 ||
+      car.nitroUntil > this.time
+    ) {
+      return false;
+    }
 
     car.nitro--;
     car.nitroUntil = this.time + NITRO_DURATION_SECONDS;
+    this.dirty.add(car.id);
     this._log(`${car.name}: Nitro engaged!`);
     return true;
   }
 
-  /**
-   * Dynamically block an edge during race execution, forcing cars to detour.
-   */
-  blockEdge(edgeId: string): void {
-    this.graph.blockEdge(edgeId);
-    this._log(`Race Control: Road ${edgeId} has been closed.`);
+  /** Dynamically block an edge during race. */
+  blockEdge(id: string): void {
+    this.graph.blockEdge(id);
+    this.placeRoadblock(canonical(id));
+    this.invalidateRoutes();
+    this._log(`Race Control: Road ${id} has been closed.`);
   }
 
-  /**
-   * Reopen a previously blocked edge.
-   */
-  unblockEdge(edgeId: string): void {
-    this.graph.unblockEdge(edgeId);
-    this._log(`Race Control: Road ${edgeId} has been reopened.`);
+  /** Dynamically unblock an edge during race. */
+  unblockEdge(id: string): void {
+    this.graph.unblockEdge(id);
+    this.roadblocks.delete(canonical(id));
+    this.invalidateRoutes();
+    this._log(`Race Control: Road ${id} has been reopened.`);
   }
 
-  /**
-   * Schedule a dynamic race event (hazard, road closure, safety car, etc.).
-   */
+  /** Schedule a dynamic race event. */
   scheduleEvent(event: RaceEventInput): void {
     this.processor.schedule(event);
   }
 
+  private invalidateRoutes(): void {
+    for (const car of this.cars) {
+      this.dirty.add(car.id);
+      if (car.status === 'finished' || car.status === 'dnf') continue;
+      const remaining = car.routeEdgeIds.slice(car.routeIndex);
+      const blocked = remaining.filter(id => this.graph.getEdge(id)?.status === 'Blocked').map(canonical);
+      if (blocked.length) {
+        const pending = this.pendingClosures.get(car.id);
+        this.pendingClosures.set(car.id, {
+          blockedEdges: [...new Set([...(pending?.blockedEdges ?? []), ...blocked])],
+          originalEdges: pending?.originalEdges ?? [...remaining],
+        });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Physics Ticking Loop
+  // ---------------------------------------------------------------------------
+
+  /** Step simulation forward by `seconds` using fixed 120Hz sub-stepping. */
   step(seconds: number): void {
-    if (!Number.isFinite(seconds) || seconds < 0) return;
-    if (this.phase === 'ready' || this.phase === 'finished') return;
+    if (!Number.isFinite(seconds) || seconds < 0 || this.phase === 'ready' || this.phase === 'finished') {
+      return;
+    }
 
     this.accumulator += seconds;
 
     while (this.accumulator + 1e-10 >= FIXED_STEP && this.phase !== 'finished') {
       this.accumulator = Math.max(0, this.accumulator - FIXED_STEP);
 
-      // Countdown phase
+      // Countdown phase before green light
       if (this.time < 0) {
         this.time = Math.min(0, this.time + FIXED_STEP);
         if (this.time > -1e-9) {
-          this.time = 0;
+          this.time  = 0;
           this.phase = 'running';
           this._log('Lights out! Race underway!');
-          this._applyEvents();
+          this.applyEvents();
+          for (const car of this.cars) {
+            if (this.dirty.has(car.id) && this.atVertex.has(car.id)) {
+              this.planCar(car);
+            }
+          }
         }
         continue;
       }
 
-      // Running phase: advance physics
+      // Live race simulation sub-steps aligned to event boundaries
       let remaining = FIXED_STEP;
       while (remaining > 1e-9) {
-        this._applyEvents();
-        const nextEvTime = this.processor.nextTime;
-        const dt = Math.min(remaining, nextEvTime === undefined ? remaining : Math.max(0, nextEvTime - this.time));
+        this.applyEvents();
+        const next = Math.min(this.processor.nextTime ?? Infinity, this.nextRoadblockAt);
+        const dt   = Math.min(remaining, Math.max(0, next - this.time));
+
         if (dt <= 1e-9) {
-          this.time = nextEvTime!;
-          this._applyEvents();
+          this.time = next!;
+          this.applyEvents();
           continue;
         }
 
         for (const car of this.cars) {
-          this._advanceCar(car, dt);
+          this.advanceCar(car, dt);
         }
 
         this.time += dt;
         remaining -= dt;
-        this._applyEvents();
+        this.applyEvents();
       }
 
-      // Check race completion
+      // Check max race time limit (600s)
+      if (this.time >= TIME_LIMIT) {
+        for (const car of this.cars) {
+          if (car.status !== 'finished' && car.status !== 'dnf') {
+            this.dnf(car, 'Race time limit reached.');
+          }
+        }
+      }
+
+      // Conclude race when all cars reach final state
       if (this.cars.every((c) => c.status === 'finished' || c.status === 'dnf')) {
         this.phase = 'finished';
-        this._finalizeResults();
+        this.finalizeResults();
         this._log('Race completed! All positions finalized.');
       }
     }
   }
 
-  // -------------------------------------------------------------------------
-  // State accessor
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // State Accessors
+  // ---------------------------------------------------------------------------
 
   getState() {
-    // Calculate running positions
-    const sorted = [...this.cars];
-    for (const car of sorted) {
-      car.position = 1 + sorted.filter((other) => this._isAhead(other, car)).length;
+    // Sort cars by race order to compute positions
+    for (const car of this.cars) {
+      car.position = 1 + this.cars.filter((other) => this.compareCars(other, car) < 0).length;
     }
 
     return {
-      phase: this.phase,
-      clock: Math.max(0, this.time),
-      countdown: this.phase === 'countdown' ? Math.max(1, Math.ceil(-this.time - 1e-8)) : null,
-      totalLaps: this.totalLaps,
+      phase:           this.phase,
+      clock:           Math.max(0, this.time),
+      countdown:       this.phase === 'countdown' ? Math.max(1, Math.ceil(-this.time - 1e-8)) : null,
+      totalLaps:       this.totalLaps,
       checkpointCount: this.checkpointIds.length,
-      cars: this.cars.map((c) => ({ ...c })),
-      events: this.feed.map((f) => ({ ...f })),
-      routeEdges: this._collectRouteEdges(),
+      cars: this.cars.map((car) => ({
+        ...car,
+        route:        [...car.route],
+        routeEdgeIds: [...car.routeEdgeIds],
+        routeHistory: car.routeHistory.map(road => ({ ...road })),
+        routeChanges: car.routeChanges.map(change => ({ ...change, blockedEdges: [...change.blockedEdges],
+          originalEdges: [...change.originalEdges], alternativeEdges: [...change.alternativeEdges] })),
+        strategy:     this.definitions.get(car.id)?.strategy ?? (car.isHuman ? 'player' : 'main-route'),
+        preset:       this.definitions.get(car.id)?.preset ?? this.setup.preset ?? 'Balanced',
+      })),
+      events:     this.feed.map((event) => ({ ...event })),
+      routeEdges: this.cars.find((car) => car.isHuman)?.routeEdgeIds.map(canonical) ?? [],
+      roadblocks: [...this.roadblocks].map(([edgeId, progress]) => ({ edgeId, progress })),
+      vertices:   this.graph.getVertices().map((vertex) => ({ ...vertex })),
+      edges:      this.graph.getEdges().filter((edge) => !edge.id.endsWith('~rev')).map((edge) => ({ ...edge })),
     };
   }
 
   getResults(): readonly RaceResult[] {
-    return this.results;
+    return this.results.map((result) => ({ ...result }));
   }
 
-  // -------------------------------------------------------------------------
-  // Private simulation logic
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Car Path Planning & Fuel Optimization
+  // ---------------------------------------------------------------------------
 
-  private _advanceCar(car: EngineCarState, dt: number): void {
-    if (car.status === 'finished' || car.status === 'dnf') return;
+  private planCar(car: EngineCarState): void {
+    this.dirty.delete(car.id);
+    const avoidsClosure = car.routeEdgeIds.slice(car.routeIndex).some(id => this.graph.getEdge(id)?.status === 'Blocked');
 
-    // Pit stop refuelling delay
-    if (car.stoppingUntil > this.time) {
-      car.speed = 0;
-      return;
+    const goals = this.goals.get(car.id)!;
+    while (goals[0] === car.currentVertex) {
+      goals.shift();
     }
 
-    const edge = this.graph.getEdge(car.edgeId);
-    if (!edge) return;
+    const definition = this.definitions.get(car.id)!;
+    const bot        = this.bots.get(car.id);
+    const preset     = definition.preset ?? this.setup.preset ?? 'Balanced';
 
-    // Road blockage check
-    if (car.progress === 0 && edge.status === 'Blocked') {
-      // Re-route dynamically around the blocked edge
-      this._recalculateCarRoute(car);
-      const newEdge = this.graph.getEdge(car.edgeId);
-      if (!newEdge || newEdge.status === 'Blocked') {
+    // Route search using bot strategy or human A* preset
+    const path: number[] = [car.currentVertex];
+    const edgeIds: string[] = [];
+    let current  = car.currentVertex;
+    let ordinary = true;
+    let fuel     = car.fuel;
+
+    for (const goal of goals) {
+      const route = bot
+        ? bot.planNextLeg(this.graph, current, [goal], this.startId, fuel)
+        : astar(this.graph, current, goal, preset);
+
+      if (!route) {
+        ordinary = false;
+        break;
+      }
+
+      const forecast = forecastRouteFuel(this.graph, route, fuel);
+      if (!forecast.feasible || route.path[0] !== current || route.path[route.path.length - 1] !== goal) {
+        ordinary = false;
+        break;
+      }
+
+      fuel = forecast.remainingFuel;
+      path.push(...route.path.slice(1));
+      edgeIds.push(...route.edgeIds);
+      current = goal;
+    }
+
+    let journey: FuelJourney | null = ordinary ? { path, edgeIds, purchases: [], states: 0 } : null;
+
+    // If direct route is not feasible, plan fuel-journey with pit stops
+    if (!journey) {
+      const profile   = definition.strategy === 'shortest-distance' ? distanceWeights : definition.strategy === 'shortcut' ? 'Speed' : preset;
+      const main      = bot instanceof MainRouteBot || bot instanceof ShortcutBot ? bot.defaultRoute : [];
+      const mainEdges = new Set<string>();
+
+      for (let i = 0; i < main.length - 1; i++) {
+        for (const edge of this.graph.getNeighbors(main[i])) {
+          if (edge.to === main[i + 1]) {
+            mainEdges.add(canonical(edge.id));
+          }
+        }
+      }
+
+      journey = planFuelJourney(
+        this.graph,
+        car.currentVertex,
+        goals,
+        car.fuel,
+        profile,
+        (edge) =>
+          mainEdges.size
+            ? mainEdges.has(canonical(edge.id))
+              ? 1
+              : 5
+            : definition.strategy === 'shortcut' && edge.isShortcut
+              ? 0.5
+              : 1,
+      );
+    }
+
+    car.route        = journey?.path ?? [car.currentVertex];
+    car.routeEdgeIds = journey?.edgeIds ?? [];
+    car.routeIndex   = 0;
+
+    if (journey?.edgeIds.length) {
+      const pending = this.pendingClosures.get(car.id);
+      if (pending && pending.blockedEdges.some(id => this.graph.getEdge(id)?.status === 'Blocked')) {
+        car.routeChanges.push({ time: Math.max(0, this.time), lap: car.completedLaps + 1, from: car.currentVertex,
+          blockedEdges: [...pending.blockedEdges], originalEdges: [...pending.originalEdges], alternativeEdges: [...journey.edgeIds] });
+      }
+      this.pendingClosures.delete(car.id);
+      const edge   = this.graph.getEdge(journey.edgeIds[0])!;
+      car.edgeId   = canonical(edge.id);
+      car.reverse  = edge.id.endsWith('~rev');
+      car.progress = 0;
+      car.status   = 'racing';
+      car.reason   = undefined;
+      if (avoidsClosure && this.phase === 'running') {
+        this._log(`${car.name}: Route recalculated to avoid a blocked road.`);
+      }
+    } else if (goals.length) {
+      let curr = car.currentVertex;
+      const reachable = goals.every((goal) => {
+        const route = dijkstra(this.graph, curr, goal, preset);
+        curr = goal;
+        return Boolean(route);
+      });
+
+      if (reachable) {
+        this.dnf(car, 'Fuel exhausted.');
+      } else {
+        if (this.canRetreat(car, this.graph)) {
+          const previous = this.history.get(car.id)!.pop()!;
+          car.edgeId = previous.edgeId;
+          car.reverse = !previous.reverse;
+          car.progress = 0;
+          this.beginRetreat(car);
+          return;
+        }
         car.status = 'waiting';
-        car.reason = 'Waiting for blocked road to reopen.';
-        car.speed = 0;
-        return;
+        car.reason = 'Waiting for a legal route to reopen.';
+        car.speed  = 0;
       }
     }
+  }
 
-    car.status = 'racing';
-    car.reason = undefined;
+  // ---------------------------------------------------------------------------
+  // Car Advancement Along Edges
+  // ---------------------------------------------------------------------------
 
-    const boosted = car.nitroUntil > this.time;
-    const speedMult = boosted ? NITRO_SPEED_MULTIPLIER : 1.0;
-    const baseSpeed = 85 * speedMult;
-    let targetSpeed = baseSpeed / (1 + 0.08 * (edge.difficulty - 1));
+  private advanceCar(car: EngineCarState, dt: number): void {
+    if (car.status === 'finished' || car.status === 'dnf') return;
 
-    if (edge.speedCap !== undefined) {
-      targetSpeed = Math.min(targetSpeed, edge.speedCap);
-    }
+    car.elapsedTime = this.time + dt;
 
-    // Cornering deceleration
-    const distRemaining = edge.distance * (1 - car.progress);
-    targetSpeed = Math.min(targetSpeed, Math.sqrt(20 * 20 + 2 * 45 * distRemaining));
-    car.braking = car.speed > targetSpeed + 1;
-
-    // Speed update
-    const accel = 14 * speedMult;
-    car.speed = Math.max(0, car.speed + Math.max(-45 * dt, Math.min(accel * dt, targetSpeed - car.speed)));
-
-    const travel = Math.min(distRemaining, car.speed * dt);
-
-    // Fuel consumption formula (Project.pdf §4.3)
-    const fuelBurnMult = boosted ? NITRO_FUEL_MULTIPLIER : 1.0;
-    const fuelRate = (edge.fuelCost / Math.max(1, edge.distance)) * fuelMultiplier(edge.difficulty) * fuelBurnMult;
-    const fuelNeeded = travel * fuelRate;
-
-    if (fuelNeeded > car.fuel + 1e-9) {
-      this._dnf(car, 'Fuel exhausted.');
+    // Pit stop waiting timer
+    if (car.stoppingUntil > this.time) {
+      car.speed   = 0;
+      car.braking = false;
       return;
     }
 
-    car.fuel = Math.max(0, car.fuel - fuelNeeded);
-    car.progress = Math.min(1, car.progress + travel / edge.distance);
-    car.distance += travel;
+    // A closure on an occupied road allows emergency retreat to its entrance.
+    // Preserve the exact map position while reversing the travel direction.
+    if (!this.atVertex.has(car.id) && !this.retreating.has(car.id)
+      && this.graph.getEdge(car.edgeId)?.status === 'Blocked'
+      && (this.closureStops.has(car.id) || this.canReachGoals(car, this.graph, car.currentVertex) || this.canRetreat(car, this.graph))) {
+      this.stopBeforeRoadblock(car, dt);
+      return;
+    }
+    this.closureStops.delete(car.id);
 
+    // Departure logic at vertex
+    if (this.atVertex.has(car.id)) {
+      if (this.refuelCar(car, this.time)) return;
+      if (this.dirty.has(car.id)) this.planCar(car);
+      if (!this.isRacing(car)) return;
+      if (!this.atVertex.has(car.id)) {
+        this.advanceCar(car, dt);
+        return;
+      }
+
+      let edge = this.graph.getEdge(car.routeEdgeIds[car.routeIndex]);
+      if (!edge || edge.status === 'Blocked') {
+        this.planCar(car);
+        edge = this.graph.getEdge(car.routeEdgeIds[0]);
+      }
+
+      if (!edge || !this.isRacing(car)) return;
+      if (edge.from !== car.currentVertex) throw new Error('Route does not depart from the current vertex.');
+      if (edgeFuel(edge) > car.fuel + 1e-8) {
+        this.dnf(car, 'Fuel exhausted.');
+        return;
+      }
+
+      car.edgeId   = canonical(edge.id);
+      car.reverse  = edge.id.endsWith('~rev');
+      car.progress = 0;
+      this.atVertex.delete(car.id);
+      this.recordRoadTraversal(car, false);
+    }
+
+    // Traversal physics along edge
+    const edge       = this.graph.getEdge(car.edgeId)!;
+    const boosted    = car.nitroUntil > this.time;
+    const speedMult  = boosted ? NITRO_SPEED_MULTIPLIER : 1;
+    const definition = this.definitions.get(car.id)!;
+    const profile    = definition.carId ? getCarProfile(definition.carId) : undefined;
+    const baseSpeed  = (profile?.speed ?? definition.speed) * speedMult;
+    const remaining  = edge.distance * (1 - car.progress);
+
+    // Target speed accounting for difficulty and braking curve
+    let target = Math.min(
+      baseSpeed / (1 + (profile?.difficultyPenalty ?? 0.08) * (edge.difficulty - 1)),
+      Math.sqrt(400 + 90 * remaining),
+    );
+
+    if (edge.speedCap !== undefined) {
+      target = Math.min(target, edge.speedCap);
+    }
+
+    car.braking = car.speed > target + 1;
+    car.speed   = Math.max(
+      0,
+      car.speed + Math.max(-45 * dt, Math.min((profile?.acceleration ?? 14) * speedMult * dt, target - car.speed)),
+    );
+
+    if (edge.speedCap !== undefined) {
+      car.speed = Math.min(car.speed, edge.speedCap);
+    }
+
+    const travel = edge.distance === 0 ? 0 : Math.min(remaining, car.speed * dt);
+    const fuel   = edge.distance === 0
+      ? edgeFuel(edge)
+      : (travel / edge.distance) * edgeFuel(edge) * (boosted ? NITRO_FUEL_MULTIPLIER : 1);
+
+    if (fuel > car.fuel + 1e-8) {
+      this.dnf(car, 'Fuel exhausted.');
+      return;
+    }
+
+    car.fuel     = Math.max(0, car.fuel - fuel);
+    car.distance += this.retreating.has(car.id) ? -travel : travel;
+    car.progress = edge.distance === 0 ? 1 : Math.min(1, car.progress + travel / edge.distance);
+
+    // Still moving along current edge
     if (car.progress < 1 - 1e-9) return;
 
-    // Reached end of current edge
-    const arrivedVertexId = car.reverse ? edge.from : edge.to;
+    // Arrived at destination vertex
+    car.currentVertex = car.reverse ? edge.from : edge.to;
+    this.atVertex.add(car.id);
+    const traversal = car.routeHistory.at(-1);
+    if (traversal) traversal.completed = true;
 
-    // Checkpoint progress
-    if (arrivedVertexId === this.checkpointIds[car.checkpoint]) {
+    if (this.retreating.delete(car.id)) {
+      this.dirty.add(car.id);
+      this._log(`${car.name}: Returned to junction ${car.currentVertex}; recalculating route.`);
+      return;
+    }
+    this.history.get(car.id)!.push({ edgeId: car.edgeId, reverse: car.reverse });
+
+    const goals = this.goals.get(car.id)!;
+    while (goals[0] === car.currentVertex) {
+      goals.shift();
+    }
+
+    // Checkpoint verification
+    if (car.currentVertex === this.checkpointIds[car.checkpoint]) {
       car.checkpoint++;
       this._log(`${car.name}: Checkpoint ${car.checkpoint} reached.`);
     }
 
-    // Lap / Finish progress
-    if (arrivedVertexId === this.startId && car.routeIndex >= car.route.length - 2) {
-      if (car.checkpoint !== this.checkpointIds.length) {
-        this._dnf(car, 'Mandatory checkpoints incomplete.');
-        return;
-      }
-
+    // Lap completion check
+    if (car.currentVertex === this.startId && car.checkpoint === this.checkpointIds.length) {
       car.completedLaps++;
-      const lapDuration = this.time - car.lapStartTime;
-      car.lapStartTime = this.time;
+      const duration    = this.time + dt - car.lapStartTime;
+      car.lapStartTime  = this.time + dt;
+      car.fastestLap    = Math.min(car.fastestLap ?? Infinity, duration);
 
-      if (car.fastestLap === null || lapDuration < car.fastestLap) {
-        car.fastestLap = lapDuration;
-      }
-
-      this._log(`${car.name}: Lap ${car.completedLaps} finished in ${lapDuration.toFixed(2)}s.`);
+      this._log(`${car.name}: Lap ${car.completedLaps} finished in ${duration.toFixed(2)}s.`);
 
       if (car.completedLaps >= this.totalLaps) {
-        car.status = 'finished';
-        car.speed = 0;
-        car.finishTime = this.time;
-        this._log(`${car.name} crossed the FINISH line! Time: ${this.time.toFixed(2)}s.`);
+        car.status     = 'finished';
+        car.speed      = 0;
+        car.finishTime = this.time + dt;
         return;
       }
 
-      // Start new lap — recalculate full route from current position
       car.checkpoint = 0;
-      car.routeIndex = -1;
-      this._recalculateCarRoute(car);
     }
 
-    // Vertex services: Fuel Station & Nitro Pickup
-    const vertex = this.graph.getVertex(arrivedVertexId);
-    if (vertex && vertex.active) {
-      if (vertex.type === 'FuelStation' && car.fuel < MAX_FUEL * 0.75) {
-        car.fuel = Math.min(MAX_FUEL, car.fuel + MAX_STATION_PURCHASE);
-        car.stoppingUntil = this.time + dt + REFUEL_STOP_SECONDS;
-        car.status = 'waiting';
-        car.reason = 'Pit stop refuelling.';
-        car.speed = 0;
-        this._log(`${car.name}: Pit stop refuelling (+${MAX_STATION_PURCHASE} fuel).`);
-        this._recalculateCarRoute(car);
-      }
-      if (vertex.type === 'NitroPickup' && car.nitro < MAX_NITRO) {
-        if (this.processor.collectNitro(arrivedVertexId)) {
-          car.nitro++;
-          this._log(`${car.name}: Nitro charge collected!`);
-        }
-      }
+    // Service vertices: refuel & nitro pickup
+    const vertex = this.graph.getVertex(car.currentVertex)!;
+    this.refuelCar(car, this.time + dt);
+
+    if (vertex.type === 'NitroPickup' && car.nitro < MAX_NITRO && this.processor.collectNitro(vertex.id)) {
+      car.nitro++;
+      this._log(`${car.name}: Nitro charge collected!`);
     }
 
-    // Emergency refuel detour check when fuel critically low (< 25%)
-    const isHeadingToStation = car.route.slice(Math.max(0, car.routeIndex)).some((v) => this.graph.getVertex(v)?.type === 'FuelStation');
-    if (car.fuel <= MAX_FUEL * REFUEL_THRESHOLD && !isHeadingToStation && vertex?.type !== 'FuelStation') {
-      this._recalculateCarRoute(car);
-    } else {
-      // Advance to next edge in planned route
-      car.routeIndex++;
-      if (car.routeIndex >= car.route.length - 1) {
-        this._recalculateCarRoute(car);
-      }
-    }
-
-    const nextFrom = car.route[car.routeIndex];
-    const nextTo = car.route[car.routeIndex + 1];
-    const nextEdge = this._findEdgeBetween(nextFrom, nextTo);
-
-    if (nextEdge) {
-      car.edgeId = nextEdge.id;
-      car.reverse = nextEdge.to === nextFrom;
-      car.progress = 0;
+    car.routeIndex++;
+    if (car.routeIndex >= car.routeEdgeIds.length && goals.length) {
+      this.dirty.add(car.id);
     }
   }
 
-  private _recalculateCarRoute(car: EngineCarState): void {
-    // Bug fix: when reverse===false the car travels from→to, so the car is AT edge.to upon arrival.
-    // When reverse===true the car travels to→from, so the car is AT edge.from upon arrival.
-    const edge = this.graph.getEdge(car.edgeId);
-    const curVertex = edge
-      ? (car.reverse ? edge.from : edge.to)
-      : this.startId;
+  // ---------------------------------------------------------------------------
+  // Event Application & Refueling Rules
+  // ---------------------------------------------------------------------------
 
-    const remainingCheckpoints = this.checkpointIds.slice(car.checkpoint);
-    const bot = this.botMap.get(car.id);
-
-    let nextLeg: RouteResult | null = null;
-    if (bot) {
-      nextLeg = bot.planNextLeg(this.graph, curVertex, remainingCheckpoints, this.startId, car.fuel);
-    } else {
-      // Human player: if low on fuel, divert to nearest fuel station
-      if (car.fuel <= MAX_FUEL * REFUEL_THRESHOLD) {
-        let nearestStation: number | null = null;
-        let minStationDist = Infinity;
-        for (const v of this.graph.getVertices()) {
-          if (v.type === 'FuelStation' && v.active) {
-            const leg = dijkstra(this.graph, curVertex, v.id, 'Balanced');
-            if (leg && leg.distance < minStationDist) {
-              minStationDist = leg.distance;
-              nearestStation = v.id;
-            }
-          }
-        }
-        if (nearestStation !== null && nearestStation !== curVertex) {
-          nextLeg = dijkstra(this.graph, curVertex, nearestStation, 'Balanced');
-        }
+  private applyEvents(): void {
+    if (this.time + 1e-9 >= this.nextRoadblockAt) this.scheduleRandomRoadblock();
+    for (const batch of this.processor.advanceTo(this.time)) {
+      for (const event of batch.events) {
+        this._log(`Event ${event.eventId}: ${event.outcome}`);
       }
-      if (!nextLeg) {
-        nextLeg = dijkstra(this.graph, curVertex, remainingCheckpoints[0] ?? this.startId, 'Balanced');
-      }
-    }
 
-    if (nextLeg && nextLeg.path.length > 1) {
-      car.route = nextLeg.path;
-      car.routeIndex = 0;
-    }
-  }
-
-  private _applyEvents(): void {
-    const batches = this.processor.advanceTo(this.time);
-    for (const batch of batches) {
-      for (const ev of batch.events) {
-        this._log(`Event ${ev.eventId}: ${ev.outcome}`);
+      if (batch.changedEdges.length || batch.changedVertices.length) {
+        this.invalidateRoutes();
       }
-      // Dynamic cost changes: road blockage, speed restriction, or oil spill triggers rerouting
-      if (batch.changedEdges.length > 0) {
-        for (const car of this.cars) {
-          if (car.status === 'racing') {
-            const upcoming = car.route.slice(Math.max(0, car.routeIndex));
-            let affected = false;
-            for (let i = 0; i < upcoming.length - 1; i++) {
-              const e = this._findEdgeBetween(upcoming[i], upcoming[i + 1]);
-              if (e && batch.changedEdges.includes(e.id)) {
-                affected = true;
-                break;
-              }
-            }
-            if (affected) {
-              this._recalculateCarRoute(car);
-            }
-          }
+      for (const id of batch.changedEdges) {
+        if (this.graph.getEdge(id)?.status === 'Blocked') {
+          this.placeRoadblock(id);
+          this._log(`Race Control: Road ${id} blocked. Cars will reroute or turn back to an available junction.`);
+        } else {
+          this.roadblocks.delete(id);
+          if (batch.events.some(event => event.eventId.startsWith('random-road-open-'))) this._log(`Race Control: Road ${id} reopened.`);
         }
       }
     }
   }
 
-  private _dnf(car: EngineCarState, reason: string): void {
+  private randomRoadblockValue(): number {
+    this.roadblockRandom = (Math.imul(this.roadblockRandom, 1664525) + 1013904223) >>> 0;
+    return this.roadblockRandom / 0x100000000;
+  }
+
+  private canReachGoals(car: EngineCarState, graph: TrackGraph, from: number): boolean {
+    let current = from;
+    return this.goals.get(car.id)!.every(goal => {
+      const route = dijkstra(graph, current, goal, 'Balanced');
+      current = goal;
+      return route !== null;
+    });
+  }
+
+  private canRetreat(car: EngineCarState, graph: TrackGraph): boolean {
+    return this.history.get(car.id)!.some(previous => {
+      const edge = graph.getEdge(previous.edgeId) ?? this.graph.getEdge(previous.edgeId)!;
+      return this.canReachGoals(car, graph, previous.reverse ? edge.to : edge.from);
+    });
+  }
+
+  private beginRetreat(car: EngineCarState): void {
+    const previous = car.routeHistory.at(-1);
+    if (previous && !previous.completed) previous.interrupted = true;
+    this.retreating.add(car.id);
+    this.atVertex.delete(car.id);
+    this.dirty.add(car.id);
+    car.status = 'racing';
+    car.reason = undefined;
+    car.speed = 0;
+    car.braking = true;
+    this.recordRoadTraversal(car, true);
+    this._log(`${car.name}: Road blocked ahead; turning back to find another path.`);
+  }
+
+  private recordRoadTraversal(car: EngineCarState, retreat: boolean): void {
+    const edge = this.graph.getEdge(car.edgeId)!;
+    car.routeHistory.push({ edgeId: car.edgeId, from: car.reverse ? edge.to : edge.from,
+      to: car.reverse ? edge.from : edge.to, lap: car.completedLaps + 1, time: Math.max(0, this.time),
+      retreat, completed: false, interrupted: false,
+      detourIndex: !retreat && car.routeChanges.length ? car.routeChanges.length - 1 : undefined });
+  }
+
+  private roadblockGap(edge: Edge): number {
+    const from = this.graph.getVertex(edge.from)!, to = this.graph.getVertex(edge.to)!;
+    return edge.distance * Math.min(0.4, 32 / Math.max(1, Math.hypot(to.x - from.x, to.y - from.y)));
+  }
+
+  private placeRoadblock(id: string): void {
+    if (this.roadblocks.has(id)) return;
+    const edge = this.graph.getEdge(id)!;
+    const occupants = this.cars.filter(car => car.edgeId === id && !this.atVertex.has(car.id)
+      && !this.retreating.has(car.id) && car.status === 'racing');
+    const lead = occupants.sort((a, b) => b.progress - a.progress)[0];
+    if (!lead || edge.distance === 0) { this.roadblocks.set(id, 0.5); return; }
+    const gap = this.roadblockGap(edge);
+    const ahead = Math.max(...occupants.filter(car => car.reverse === lead.reverse)
+      .map(car => car.progress + (car.speed * car.speed / 90 + car.speed * FIXED_STEP + gap) / edge.distance));
+    const progress = Math.min(1, ahead);
+    this.roadblocks.set(id, lead.reverse ? 1 - progress : progress);
+  }
+
+  /** Brake to a standstill with room for the car's nose, pause, then turn back. */
+  private stopBeforeRoadblock(car: EngineCarState, dt: number): void {
+    const edge = this.graph.getEdge(car.edgeId)!;
+    this.placeRoadblock(car.edgeId);
+    let stop = this.closureStops.get(car.id);
+    if (!stop) {
+      const barrier = this.roadblocks.get(car.edgeId)!;
+      const ahead = car.reverse ? 1 - barrier : barrier;
+      const progress = Math.max(car.progress, ahead - this.roadblockGap(edge) / Math.max(1, edge.distance));
+      const distance = (progress - car.progress) * edge.distance;
+      stop = { progress, deceleration: Math.max(45, car.speed * car.speed / Math.max(0.001, 2 * distance)) };
+      this.closureStops.set(car.id, stop);
+      this._log(`${car.name}: Braking before the road barrier.`);
+    }
+    car.braking = true;
+    if (stop.turnAt !== undefined) {
+      if (this.time + 1e-9 >= stop.turnAt) {
+        car.reverse = !car.reverse;
+        car.progress = 1 - car.progress;
+        car.currentVertex = car.reverse ? edge.to : edge.from;
+        this.closureStops.delete(car.id);
+        this.beginRetreat(car);
+      }
+      return;
+    }
+    const speed = Math.max(0, car.speed - stop.deceleration * dt);
+    const travel = Math.min(Math.max(0, (stop.progress - car.progress) * edge.distance), (car.speed + speed) * 0.5 * dt);
+    const fuel = edge.distance ? travel / edge.distance * edgeFuel(edge) * (car.nitroUntil > this.time ? NITRO_FUEL_MULTIPLIER : 1) : 0;
+    if (fuel > car.fuel + 1e-8) { this.dnf(car, 'Fuel exhausted.'); return; }
+    car.fuel = Math.max(0, car.fuel - fuel);
+    car.distance += travel;
+    car.progress += edge.distance ? travel / edge.distance : 0;
+    car.speed = speed;
+    if (speed < 0.01 || car.progress >= stop.progress - 1e-9) {
+      car.speed = 0;
+      stop.turnAt = this.time + dt + 0.35;
+    }
+  }
+
+  /** Prefer occupied roads so closures visibly trigger a turn back and detour. */
+  private scheduleRandomRoadblock(): void {
+    this.nextRoadblockAt = this.time + 28 + this.randomRoadblockValue() * 12;
+    const active = this.cars.filter(car => car.status !== 'finished' && car.status !== 'dnf');
+    const upcoming = (car: EngineCarState) => car.routeEdgeIds
+      .slice(car.routeIndex, car.routeIndex + 7)
+      .map(canonical);
+    const occupied = (car: EngineCarState) => !this.atVertex.has(car.id) && !this.retreating.has(car.id)
+      && car.progress >= 0.12 && car.progress <= 0.85 ? [car.edgeId] : [];
+    const order = active.map(car => ({ car, tie: this.randomRoadblockValue() }))
+      .sort((a, b) => (this.closureCounts.get(a.car.id) ?? 0) - (this.closureCounts.get(b.car.id) ?? 0) || a.tie - b.tie);
+    const groups = order.map(({ car }) => ({ car, ids: occupied(car) }));
+    if (this.roadblockSequence > 0) groups.push(...order.map(({ car }) => ({ car, ids: upcoming(car) })));
+    for (const { car: targeted, ids } of groups) {
+      const candidates = [...new Set(ids)].filter(id => this.graph.getEdge(id)?.status === 'Open');
+      while (candidates.length) {
+        const index = Math.floor(this.randomRoadblockValue() * candidates.length);
+        const [id] = candidates.splice(index, 1);
+        // Use an isolated graph for feasibility checks; live event state stays untouched.
+        const detour = new TrackGraph(this.graph.getVertices(), this.graph.getEdges()
+          .filter(edge => !edge.id.endsWith('~rev') && canonical(edge.id) !== id));
+        const safe = active.every(car => {
+          const edge = this.graph.getEdge(car.edgeId)!;
+          const current = this.atVertex.has(car.id) || car.edgeId === id
+            ? car.currentVertex : car.reverse ? edge.from : edge.to;
+          // Do not close a mandatory connector and force a trip back around the
+          // lap. Occupants need a detour at this road's entrance; other cars
+          // need one ahead. Reserve fuel for reaching that junction as well.
+          const portion = this.atVertex.has(car.id) ? 0 : car.edgeId === id ? car.progress : 1 - car.progress;
+          const brakingPortion = car.edgeId === id && !this.atVertex.has(car.id) && edge.distance
+            ? 2 * (car.speed * car.speed / 90 + car.speed * FIXED_STEP) / edge.distance : 0;
+          const reserve = (portion + brakingPortion) * edgeFuel(edge) * (car.nitroUntil > this.time ? NITRO_FUEL_MULTIPLIER : 1);
+          if (car.edgeId === id && !this.atVertex.has(car.id)
+            && (1 - car.progress) * edge.distance < car.speed * car.speed / 90 + car.speed * FIXED_STEP + this.roadblockGap(edge)) return false;
+          return car.fuel >= reserve && this.canReachGoals(car, detour, current)
+            && planFuelJourney(detour, current, this.goals.get(car.id)!, car.fuel - reserve, 'Balanced') !== null;
+        });
+        if (!safe) continue;
+        const sequence = this.roadblockSequence++;
+        this.closureCounts.set(targeted.id, (this.closureCounts.get(targeted.id) ?? 0) + 1);
+        this._log(`Race Control: Closure on ${targeted.name}'s route (${id}).`);
+        const duration = 18 + this.randomRoadblockValue() * 6;
+        this.processor.schedule({ eventId: `random-road-block-${sequence}`, triggerTime: this.time,
+          effect: { type: 'road-blockage', edgeId: id, blocked: true } });
+        this.processor.schedule({ eventId: `random-road-open-${sequence}`, triggerTime: this.time + duration,
+          effect: { type: 'road-blockage', edgeId: id, blocked: false } });
+        return;
+      }
+    }
+    // A narrow section may have no legal detour yet. Try again shortly.
+    this.nextRoadblockAt = this.time + 2;
+  }
+
+  /** Refueling logic shared identically across human and bot racers. */
+  private refuelCar(car: EngineCarState, arrivalTime: number): boolean {
+    const vertex = this.graph.getVertex(car.currentVertex);
+
+    if (
+      car.status === 'finished' ||
+      car.status === 'dnf' ||
+      car.stoppingUntil > arrivalTime ||
+      vertex?.type !== 'FuelStation' ||
+      !vertex.active ||
+      !belowRefuelThreshold(car.fuel)
+    ) {
+      return false;
+    }
+
+    const amount      = Math.min(MAX_STATION_PURCHASE, MAX_FUEL - car.fuel);
+    car.fuel         += amount;
+    car.stoppingUntil = arrivalTime + REFUEL_STOP_SECONDS;
+    car.speed         = 0;
+    car.braking       = false;
+
+    this.dirty.add(car.id);
+    this._log(`${car.name}: Pit stop refuelling (+${amount.toFixed(1)} fuel).`);
+    return true;
+  }
+
+  private isRacing(car: EngineCarState): boolean {
+    return car.status === 'racing';
+  }
+
+  private dnf(car: EngineCarState, reason: string): void {
     car.status = 'dnf';
     car.reason = reason;
-    car.speed = 0;
+    car.speed  = 0;
     this._log(`${car.name}: DNF (${reason})`);
   }
 
-  private _isAhead(a: EngineCarState, b: EngineCarState): boolean {
-    if (a.id === b.id) return false;
+  /**
+   * Deterministic car comparison for position ranking:
+   *   1. Finished cars rank above unfinished.
+   *   2. Finished: lowest finishTime ASC, then id ASC.
+   *   3. In-progress: completedLaps DESC, checkpoint DESC, distance DESC, then id ASC.
+   */
+  private compareCars(a: EngineCarState, b: EngineCarState): number {
     if (a.status === 'finished' || b.status === 'finished') {
-      if (a.status !== 'finished') return false;
-      if (b.status !== 'finished') return true;
-      return a.finishTime! < b.finishTime!;
+      if (a.status !== 'finished') return 1;
+      if (b.status !== 'finished') return -1;
+      return a.finishTime! - b.finishTime! || a.id - b.id;
     }
-    if (a.completedLaps !== b.completedLaps) return a.completedLaps > b.completedLaps;
-    if (a.checkpoint !== b.checkpoint) return a.checkpoint > b.checkpoint;
-    return a.distance > b.distance;
-  }
 
-  private _finalizeResults(): void {
-    const sorted = [...this.cars].sort((a, b) => {
-      if (this._isAhead(a, b)) return -1;
-      if (this._isAhead(b, a)) return 1;
-      return a.id - b.id;
-    });
-
-    this.results = sorted.map((car, index) => {
-      const position = index + 1;
-      return {
-        raceId: `race-${this.trackName.toLowerCase().replace(/\s+/g, '-')}`,
-        racerId: String(car.id),
-        finishPosition: position,
-        finishTime: car.finishTime,
-        fastestLap: car.fastestLap,
-        bonusPoints: 0,
-        pointsAwarded: car.status === 'dnf' ? 0 : pointsForPosition(position),
-        dnfReason: car.reason,
-      };
-    });
-  }
-
-  private _findEdgeBetween(from: number, to: number): Edge | undefined {
-    return this.graph.getEdges().find(
-      (e) => (e.from === from && e.to === to) || (!e.directed && e.from === to && e.to === from),
+    return (
+      b.completedLaps - a.completedLaps ||
+      b.checkpoint - a.checkpoint ||
+      (this.phase === 'finished' ? a.elapsedTime - b.elapsedTime : b.distance - a.distance) ||
+      a.id - b.id
     );
   }
 
-  private _collectRouteEdges(): string[] {
-    const humanCar = this.cars.find((c) => c.isHuman);
-    if (!humanCar || !humanCar.route) return [];
-    const edgeIds: string[] = [];
-    for (let i = 0; i < humanCar.route.length - 1; i++) {
-      const e = this._findEdgeBetween(humanCar.route[i], humanCar.route[i + 1]);
-      if (e) edgeIds.push(e.id);
-    }
-    return edgeIds;
+  private finalizeResults(): void {
+    this.results = [...this.cars]
+      .sort((a, b) => this.compareCars(a, b))
+      .map((car, index) => ({
+        raceId:         `race-${this.trackName.toLowerCase().replace(/\s+/g, '-')}`,
+        racerId:        String(car.id),
+        finishPosition: index + 1,
+        finishTime:     car.finishTime,
+        fastestLap:     car.fastestLap,
+        bonusPoints:    0,
+        pointsAwarded:  car.status === 'dnf' ? 0 : pointsForPosition(index + 1),
+        dnfReason:      car.reason,
+      }));
   }
 
   private _log(message: string): void {
-    this.feed.push({ id: `msg-${this.sequence++}`, time: Math.max(0, this.time), message });
-    if (this.feed.length > 100) this.feed.shift();
+    this.feed.push({
+      id:      `msg-${this.sequence++}`,
+      time:    Math.max(0, this.time),
+      message,
+    });
+
+    if (this.feed.length > 100) {
+      this.feed.shift();
+    }
   }
 }

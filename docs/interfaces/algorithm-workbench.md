@@ -4,6 +4,10 @@ Iteration 6, 17 November 2026. The UI adapter lives in `src/ui/adapters/algorith
 
 ## Open and use
 
+The Lab now opens the Algorithm workbench by default. `AlgorithmLab.circuits` accepts the shared catalogue's `id`, `title` and `track` fields; `onTrackChange(track)` updates the app's controlled current track and clears previous road overrides. The Circuit selector and current-track name remain visible across Lab workspaces. Official, demo and previously generated circuits come from the same provider as Race Setup. Track changes remount track-dependent viewers to clear stale inputs, captured traces and playback timers. The Binary heap remains available separately as a tree/array inspector. Production supplies all ten additional adapters, giving fourteen connected entries.
+
+Event simulation receives the same selected track. Its processor owns a cloned sandbox with the real road costs, statuses and service IDs. Effects never mutate the shared source or prepared race engine. Circuit changes reset simulation time, cancellation state and event history.
+
 Open **Algorithm Lab → Algorithm workbench**. Choose a connected function, edit its inputs and press **Run algorithm**. Capture happens once; Play/Next/Previous/seek read saved snapshots. Input or current-track changes invalidate an executed trace. Switching algorithm, resetting inputs or rerunning remounts the player at step zero.
 
 The default adapters call the actual core implementations:
@@ -47,6 +51,12 @@ Optional snapshot views:
 - `array`: labelled finite numeric values with an optional active flag, suitable for heap/sort order.
 - `table`: column labels and rectangular primitive-cell rows, suitable for resource states, ranking, event status and generation decisions.
 - `state`: named primitive scalar values. The final returned summary is displayed when playback reaches the end.
+
+The player renders graph algorithms on the circuit, ranking snapshots as ordered points bars, the generic heap as a tree plus its backing array, resource choices as item cards with a budget meter, completed DP rows as budget heatmaps, and the event queue as a status timeline. Input snapshots are visible before playback starts. Numeric tables remain available to inspect exact values. Ranking bars show points; the core still applies the full championship comparator, including tie breakers. Generic resource JSON and ranking entries have no invented mapping to circuit vertices.
+
+Backtracking emits copied vertex-role snapshots after assignments and undo operations, and the adapter supplies a complete `graph.track` at those steps and the result. Optional tracing does not change placement decisions. Undo restores the previous role and checkpoint order before capturing the frame. DP rows include every supported budget through 200 rather than truncating at 99.
+
+The circuit renderer fits node symbols and visible labels around the actual coordinate bounds, including negative or distant coordinates. It observes the SVG viewport aspect ratio after resizing and centers the map with padding. Fit restores the full view after zooming; deliberate zooming may crop the circuit.
 
 Primitive cells are strings, finite numbers, booleans or null. Snapshots are copied on emit so later mutation cannot rewrite earlier steps. Cumulative counter keys cannot disappear or reset midway; adapt per-phase counters into explicitly documented cumulative values where necessary.
 

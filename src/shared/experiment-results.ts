@@ -5,6 +5,7 @@ export interface ExperimentSample {
   caseId: string; family: string; size: number; seed: number;
   algorithm: string; phase: string; run: number; runtimeMs: number;
   counters: Record<string, number>;
+  selectedItems?: string[];
 }
 export interface ExperimentBundle {
   schemaVersion: 1; experiment: number; title: string; generatedAt: string;
@@ -40,8 +41,9 @@ export function summarizeSamples(samples: readonly ExperimentSample[]): Experime
 
 export function samplesCsv(bundle: ExperimentBundle): string {
   const keys = [...new Set(bundle.samples.flatMap((row) => Object.keys(row.counters)))].sort();
-  return toCsv(['experiment', 'caseId', 'family', 'size', 'seed', 'algorithm', 'phase', 'run', 'runtimeMs', ...keys],
-    bundle.samples.map((row) => [bundle.experiment, row.caseId, row.family, row.size, row.seed, row.algorithm, row.phase, row.run, row.runtimeMs, ...keys.map((key) => row.counters[key])]));
+  const selections = bundle.samples.some(row => row.selectedItems !== undefined);
+  return toCsv(['experiment', 'caseId', 'family', 'size', 'seed', 'algorithm', 'phase', 'run', 'runtimeMs', ...(selections ? ['selectedItems'] : []), ...keys],
+    bundle.samples.map((row) => [bundle.experiment, row.caseId, row.family, row.size, row.seed, row.algorithm, row.phase, row.run, row.runtimeMs, ...(selections ? [JSON.stringify(row.selectedItems ?? [])] : []), ...keys.map((key) => row.counters[key])]));
 }
 
 export function summaryCsv(bundle: ExperimentBundle): string {
@@ -74,6 +76,7 @@ export function parseExperiment(text: string): ExperimentBundle {
   for (const row of input.samples) {
     if (!object(row) || !string(row.caseId) || !string(row.family) || !string(row.algorithm) || !string(row.phase) || !positiveInteger(row.size) || !seed(row.seed) || !positiveInteger(row.run) || row.run > expectedRuns || !nonnegative(row.runtimeMs) || !object(row.counters) || !Object.values(row.counters).every(nonnegative)) return fail();
     if (!input.config.sizes.includes(row.size)) return fail();
+    if (row.selectedItems !== undefined && (!Array.isArray(row.selectedItems) || !row.selectedItems.every(string) || new Set(row.selectedItems).size !== row.selectedItems.length)) return fail();
     const key = JSON.stringify([row.caseId, row.algorithm, row.phase]);
     const signature = JSON.stringify([row.family, row.size, row.seed, Object.keys(row.counters).sort()]);
     if (metadata.has(key) && metadata.get(key) !== signature) return fail();
