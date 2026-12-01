@@ -1,7 +1,8 @@
 import { racerPaints } from '../styles/palette';
 import type { ChampionshipProvider, ResultView } from '../adapters/championship-view';
+import { championshipSortingTrace } from '../adapters/championship-sorting';
 
-/** Fixed, already ordered presentation data. No scoring/sorting algorithms here. */
+/** Fixed example season; optional sorting playback calls the shared core adapter. */
 const ranking = [
   { racerId: 2, name: 'Rival 01', color: racerPaints[1], points: 61, wins: 1, sumOfPositions: 5, fastestLap: 44.2 },
   { racerId: 1, name: 'You', color: racerPaints[0], points: 58, wins: 1, sumOfPositions: 6, fastestLap: 45 },
@@ -35,6 +36,7 @@ export const exampleChampionship: ChampionshipProvider = {
     { id: 'example-3', name: 'Example race 03', results: third },
   ],
   getRanking: () => ranking.map((entry) => ({ ...entry })),
+  getSortingTrace: method => championshipSortingTrace([ranking[1], ranking[0], ranking[2], ranking[3]], method),
   // A display fixture, not a replacement for Alishba's heap top-k algorithm.
   getTopK: (k) => ranking.slice(0, k).map((entry) => ({ ...entry })),
   pointsHistory: [

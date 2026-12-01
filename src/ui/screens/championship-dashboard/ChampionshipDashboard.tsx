@@ -4,6 +4,7 @@ import { exampleChampionship } from '../../fixtures/example-championship';
 import { formatRaceTime } from '../../adapters/race-view';
 import type { SessionResult } from '../../adapters/session-results';
 import { SessionResults } from './SessionResults';
+import { ChampionshipSorting } from './ChampionshipSorting';
 const SeriesChart = lazy(() => import('../../components/charts/SeriesChart').then((module) => ({ default: module.SeriesChart })));
 
 interface DashboardProps {
@@ -33,6 +34,7 @@ function readStandings(source: ChampionshipProvider | undefined, method: Ranking
 export function ChampionshipDashboard({ onRace, provider, initialExample = false, sessions = [], selectedSessionId = '', onSelectSession = () => {}, onSetupRace = onRace, onNewChampionship }: DashboardProps) {
   const [showExample, setShowExample] = useState(initialExample);
   const [method, setMethod] = useState<RankingMethod>('merge');
+  const [sortingPractice, setSortingPractice] = useState(false);
   const [topOnly, setTopOnly] = useState(false);
   const [k, setK] = useState(3);
   const [raceId, setRaceId] = useState('');
@@ -55,6 +57,7 @@ export function ChampionshipDashboard({ onRace, provider, initialExample = false
           <div className="table-scroll"><table><caption>{topOnly ? `Top ${reading.count} racers` : 'Full championship ranking'}</caption><thead><tr><th scope="col">Rank</th><th scope="col">Racer</th><th scope="col">Points</th><th scope="col">Wins</th><th scope="col">Position sum</th><th scope="col">Best fastest lap</th></tr></thead><tbody>{reading.visible.map((entry, index) => <tr key={entry.racerId} className={entry.racerId === source.humanRacerId ? 'player-row' : undefined}><td>{index + 1}</td><th scope="row"><span className="racer-swatch" style={{ background: entry.color }} />{entry.name}</th><td className="points-cell">{entry.points}</td><td>{entry.wins}</td><td>{entry.sumOfPositions}</td><td>{formatRaceTime(entry.fastestLap)}</td></tr>)}</tbody></table></div>
           <p className="ranking-note">{topOnly ? 'Top-k is supplied by the ranking provider and checked against the full ranking prefix.' : 'Rows are rendered in the order supplied by the selected core ranking method.'} Ties use points, wins, lower position sum, lower fastest lap and lower racer ID.</p>
         </section>
+        <ChampionshipSorting key={JSON.stringify([method, reading.ranking])} source={source} method={method} onMethodChange={setMethod} practice={sortingPractice} onPracticeChange={setSortingPractice} />
         <div className="dashboard-detail-grid"><section className="panel"><div className="panel-heading"><h2>Points progression</h2></div><Suspense fallback={<p className="chart-loading">Loading points chart?</p>}><SeriesChart label="Championship points progression" variant="bar" data={source.pointsHistory} xKey="race" series={reading.ranking.map((entry) => ({ key: `racer${entry.racerId}`, label: entry.name, color: entry.color }))} /></Suspense></section>
           <section className="panel"><div className="panel-heading"><h2>Race results</h2></div><div className="results-selector"><label htmlFor="result-race">Race</label><select id="result-race" value={race?.id ?? ''} onChange={(event) => setRaceId(event.target.value)} disabled={!source.races.length}>{source.races.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div><div className="table-scroll"><table><caption>{race?.name ?? 'No completed race'}</caption><thead><tr><th scope="col">Pos.</th><th scope="col">Racer</th><th scope="col">Time</th><th scope="col">Fastest lap</th><th scope="col">Points</th></tr></thead><tbody>{race?.results.map((result) => <tr key={result.racerId} className={result.racerId === source.humanRacerId ? 'player-row' : undefined}><td>{result.position}</td><th scope="row">{result.name}{result.status === 'dnf' && <span className="dnf-tag">DNF</span>}</th><td>{result.status === 'dnf' ? 'DNF' : formatRaceTime(result.finishTime)}</td><td>{formatRaceTime(result.fastestLap)}</td><td>{result.points}</td></tr>)}</tbody></table></div></section></div>
       </>}

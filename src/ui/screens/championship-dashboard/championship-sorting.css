@@ -1,0 +1,30 @@
+.championship-sorting { margin-bottom: 24px; overflow: hidden; }
+.championship-sorting .panel-heading { align-items: flex-start; gap: 18px; }
+.championship-sorting .panel-heading p:last-child { max-width: 720px; color: #bdbdc5; font-size: 12px; line-height: 1.7; }
+.sorting-toolbar, .sorting-methods, .sorting-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sorting-toolbar { justify-content: space-between; padding: 20px 24px 0; }
+.sorting-methods button[aria-pressed="true"] { background: #52252c; border-color: #ef3340; color: #fff; }
+.sorting-context, .sorting-legend { margin: 16px 24px; color: #bdbdc5; font-size: 12px; line-height: 1.7; }
+.sorting-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 16px 24px; background: #24242a; font-size: 12px; }
+.sorting-status strong { color: #ff8996; }
+.sorting-racers { list-style: none; padding: 0 24px; margin: 0; }
+.sorting-racer { display: grid; grid-template-columns: 24px minmax(190px, 1fr) minmax(80px, 2fr) 65px; align-items: center; gap: 14px; padding: 16px 10px; border-bottom: 1px solid #3f3f48; min-height: 76px; background: #1d1d22; }
+.sorting-racer.moved { background: #38242b; outline: 1px solid #ad515e; outline-offset: -1px; }
+.sorting-place { color: #a5a5af; font-family: Consolas, monospace; }
+.sorting-identity strong { display: flex; align-items: center; font-size: 13px; }
+.sorting-identity small { display: block; margin-top: 7px; color: #bdbdc5; font-size: 10px; line-height: 1.5; }
+.sorting-bar { height: 22px; background: #303038; border-radius: 3px; overflow: hidden; }
+.sorting-bar i { display: block; height: 100%; min-width: 2px; border-radius: inherit; }
+.sorting-points { text-align: right; font-size: 13px; }
+.sorting-controls { padding: 24px; }
+.sorting-controls label { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 12px; }
+.sorting-controls select { background: #25252c; color: #fff; padding: 8px; border: 1px solid #60606a; border-radius: 4px; }
+.sorting-timeline { display: flex; align-items: center; gap: 20px; padding: 0 24px 24px; color: #bdbdc5; font-size: 12px; }
+.sorting-timeline input { flex: 1; min-width: 0; accent-color: #ef3340; }
+@media (max-width: 650px) {
+  .sorting-racers { padding: 0 12px; }
+  .sorting-racer { grid-template-columns: 20px minmax(0, 1fr) 55px; gap: 8px; }
+  .sorting-bar { grid-column: 2 / 4; grid-row: 2; height: 12px; }
+  .sorting-controls label { margin-left: 0; }
+  .championship-sorting .panel-heading { flex-wrap: wrap; }
+}

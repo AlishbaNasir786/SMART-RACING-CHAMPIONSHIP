@@ -38,6 +38,7 @@ import type { PresetProvider, PresetRouteView } from '../ui/adapters/preset-view
 import { routePresets } from '../ui/adapters/preset-view';
 import { validateSetupRequest } from '../ui/adapters/race-setup';
 import { mapDataToCoreGraph } from '../ui/adapters/core-track';
+import { championshipSortingTrace } from '../ui/adapters/championship-sorting';
 import type { ChampionshipProvider, StandingView, ResultView, RankingMethod } from '../ui/adapters/championship-view';
 import type { RaceSetupProvider, RaceSetupRequest, CircuitChoice, ResourceAdvice } from '../ui/adapters/race-setup';
 import type { RaceDriver, RaceViewState, RacerView } from '../ui/adapters/race-view';
@@ -206,6 +207,9 @@ export const productionChampionshipProvider: ChampionshipProvider = {
   },
   getRanking(method: RankingMethod): readonly StandingView[] {
     return champManager.getStandings(method).map(toStandingView);
+  },
+  getSortingTrace(method: RankingMethod) {
+    return championshipSortingTrace(champManager.getEntries().map(toStandingView), method);
   },
   getTopK(k: number): readonly StandingView[] {
     return champManager.getTopK(k).map(toStandingView);
