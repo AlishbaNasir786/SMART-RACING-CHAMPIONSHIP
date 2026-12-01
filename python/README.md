@@ -1,12 +1,21 @@
-# Python algorithm experiment
+# Python algorithms and live races
 
 This branch adds hand-written Python versions of all 14 Algorithm Workbench entries. It uses only the Python standard library; no pip packages are required. Use Python 3.10 or newer (`python --version`), alongside the existing Node/npm installation.
 
-The browser race, championship and existing experiment runners remain on TypeScript. **This is an optional Python workbench backend, not a migration of the live race engine.** The Python HTTP service, JSON-lines worker, Python tests and comparison runner all call the same pure functions in `python/racing`. A live Python race would additionally need a Python simulation/session boundary; HTTP requests cannot replace synchronous per-frame engine calls directly.
+Live races now run in Python. The HTTP service owns movement, A*/Dijkstra routing,
+opponent strategies, fuel planning, nitro, timed hazards, seeded random closures,
+braking, turnbacks, route histories, finishing order and race points. The browser
+sends start/step/restart/nitro commands and displays returned snapshots. There is
+no automatic TypeScript fallback when the Python service is unavailable.
+
+React rendering, camera, audio, controls, track generation, pre-race advice,
+exploration, season standings and the reference experiments remain TypeScript.
+The explicitly labelled driving demo is also still a TypeScript fixture. Algorithm
+Lab can select Python and calls the same routing functions used by the race engine.
 
 ## Run it in the app
 
-From the repository root, start these in two terminals:
+From the repository root, run `npm run dev:python` to start both services. Alternatively, start these in two terminals:
 
 ```sh
 npm run python:serve
@@ -16,9 +25,9 @@ npm run python:serve
 npm run dev
 ```
 
-Open the Vite URL, choose Algorithm Lab → Algorithm workbench, set **Algorithm runtime** to **Python experiment**, and run an algorithm. The existing circuit/input selectors, step playback, counters and trace export work with Python responses. TypeScript remains the default. Python errors are shown directly; an unavailable server does not silently run TypeScript instead.
+Open the Vite URL, choose Algorithm Lab → Algorithm workbench, set **Algorithm runtime** to **Python experiment**, and run an algorithm. The existing circuit/input selectors, step playback, counters and trace export work with Python responses. The Lab retains its runtime selector; live races always select Python. Python errors are shown directly; an unavailable server does not silently run TypeScript instead.
 
-The Python service listens on `127.0.0.1:8765`. Vite forwards `/python-api/*` to it, so browser requests stay on the app's origin. The experimental backend is available through the development server; a deployed/static build needs an explicit backend proxy before Python mode can work there. Neither the Python core nor the HTTP handler imports React or the TypeScript core.
+The Python service listens on `127.0.0.1:8765`. Vite forwards `/python-api/*` to it (`PYTHON_API_URL` can override that proxy target), so browser requests stay on the app's origin. Both Vite development and preview proxy the backend. A deployed/static build needs an explicit `/python-api` backend proxy. Neither the Python core nor the HTTP handler imports React or the TypeScript core.
 
 ## Read the code
 
@@ -35,7 +44,12 @@ Suggested reading order:
 5. `racing/resources.py`: resource validation, the DP table and the greedy baseline.
 6. `racing/ranking.py`: the five ranking rules, three sorts and top-k selection.
 7. `racing/generation.py`: Prim's tree and the try/search/undo backtracking steps.
-8. `racing/api.py` and `racing/__main__.py`: request dispatch and HTTP/CLI transport.
+8. `racing/journey.py`: fuel-safe shortest paths through ordered checkpoints.
+9. `racing/opponents.py`: fixed, shortcut and distance strategies.
+10. `racing/race_events.py`: scheduled effects and expiry using the shared heap.
+11. `racing/engine.py`: race setup, fixed-step movement, braking and turnbacks.
+12. `racing/sessions.py`: isolated sessions and serialized controls.
+13. `racing/api.py` and `racing/__main__.py`: request dispatch and HTTP/CLI transport.
 
 The browser bridge in `src/ui/adapters/python-lab.ts` follows the same sequence:
 prepare the request, call Python, validate the reply, then build playback steps.
@@ -48,14 +62,16 @@ prepare the request, call Python, validate the reply, then build playback steps.
 npm run python:test
 npm run python:compare
 npm run python:lab-check
+npm run python:race-check
 ```
 
-- The 20 Python unit tests cover route optimality, closure/reverse traversal,
+- The 20 algorithm unit tests cover route optimality, closure/reverse traversal,
   A*'s zero-heuristic fallback, checkpoint legs, deterministic cycle detection,
   exhaustive subset checks for DP, the greedy counterexample, ranking, heapify,
   event ordering/cancellation, MST connectivity, placement and validation. They
   also check integer-valued JSON costs such as `2.0`, station spacing, bounded
   backtracking and independent trace snapshots.
+- Nine additional race tests cover full two/three-lap races on every circuit and the rules described below.
 - The parity runner uses seed `0xdecaf` and compares 524 cases against the existing TypeScript implementations across all four supplied circuits. It covers all 14 algorithms, all routing presets, closed roads, active hazards and edge cases. Route paths/metrics, selected resources, rankings, event order, MST edges and placement roles must match. Floating-point metrics allow a relative tolerance of `1e-9`.
 - The Lab check starts a temporary Python HTTP service on a free loopback port, runs all 14 adapters through the real service and existing trace validator, checks HTTP errors, then stops the helper. It does not require another server to be running.
 
@@ -77,7 +93,7 @@ The Python `NORMALIZATION` and `PRESETS` mirror the frozen TypeScript configurat
 
 Exploration uses the map's input adjacency order, matching the UI exploration adapter; weighted routing uses edge-ID order. A* uses the same minimum-cost-per-distance lower bound and falls back to zero when geometric bounds fail. Route `time` and `fuelNeeded` follow the existing TypeScript route-result convention: stored edge state, including a stored speed cap, while additional effect overlays change the optimized scalar cost. Missing/invalid endpoints and malformed inputs are API validation errors; a valid unreachable route returns `result: null`.
 
-Prim treats candidates as undirected, matching the current TypeScript MST; this does not certify a playable circuit. Backtracking mirrors the current role-placement search, not complete track generation/validation. Its search is bounded to 50 vertices and at most 50,000 assignments by default; exceeding the assignment limit is reported as an error, not a proof of infeasibility. DFS's `hasCycle` describes the reachable component, not all components. The event queue port provides ordering/cancellation; the full in-race effect processor is still TypeScript.
+Prim treats candidates as undirected, matching the current TypeScript MST; this does not certify a playable circuit. Backtracking mirrors the current role-placement search, not complete track generation/validation. Its search is bounded to 50 vertices and at most 50,000 assignments by default; exceeding the assignment limit is reported as an error, not a proof of infeasibility. DFS's `hasCycle` describes the reachable component, not all components. The event queue port provides ordering/cancellation; the in-race effect processor is in `race_events.py`.
 
 ## Direct interface
 
@@ -98,3 +114,27 @@ Graph requests use the existing `vertices` and `edges` JSON schema, plus `source
 For subprocess integrations, `python -m python.racing stdio` reads one request/batch per JSON line and writes one response per line, with no log text on stdout. Malformed requests produce an `error` object and a nonzero worker exit status.
 
 Requests are bounded to 2 MB; graphs to 2,000 vertices/12,000 edges; resource tables to two million cells. Traces are optional, default to at most 2,000 snapshots and have a hard 5,000-snapshot limit. The browser adapter requests 1,500 snapshots and preserves `traceTruncated`; recording stops when the limit is reached, while the algorithm continues computing its full result. Existing browser trace size/input limits also apply. Generated outputs belong under the ignored `experiments/results` directory.
+
+## Live race interface
+
+`POST /race` accepts `action: "create"` with an `EngineSetup` object and returns
+`{runtime: "python", sessionId, state, results}`. Later commands include that
+`sessionId` and use `start`, `step` (with `seconds`), `nitro`, `restart`, `state`
+or `close`. `block` and `unblock` accept `edgeId` for controlled closure checks.
+The server advances only on `step`, so pausing and 1.5?/2? apply to simulation
+time, including countdowns, hazards, pit stops and nitro duration.
+
+The bridge in `src/adapters/python-race.ts` serializes commands. The animation
+loop waits for each response before requesting another update. Transport errors
+stop the race; ambiguous steps are never automatically retried. Abandoning or
+replacing a race closes its session; unused sessions expire after one hour.
+
+`python:race-check` starts a temporary service, compares single-lap movement
+snapshots against the TypeScript reference on all four circuits, completes real
+app-provider races (including a generated circuit), captures final results,
+and checks that all three championship rounds score exactly once. Python race
+tests also complete all four circuits at two and three laps with seed 42 and
+exercise braking clearance, turnbacks, histories, refuelling boundaries,
+overlapping effects, restart, waiting/reopening and fixed-step determinism.
+Fuel recovery may select a different equally valid path when costs tie; it must
+still visit checkpoints in order and obey the same physical fuel rules.

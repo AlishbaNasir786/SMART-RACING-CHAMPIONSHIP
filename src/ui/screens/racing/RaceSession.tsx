@@ -56,7 +56,7 @@ export function RaceSession({ driver, showLabels, onViewResults, onComplete, onR
     <div className="race-layout">
       <div className="explorer-main">
         <section className="panel race-map-panel">
-          <div className="panel-heading"><div><p className="eyebrow">RACE CONTROL</p><h2>{state.track.name}</h2></div><span className="tag muted-tag">{replay ? 'Sample replay' : demo ? 'Driving demo' : 'Live engine'}</span></div>
+          <div className="panel-heading"><div><p className="eyebrow">RACE CONTROL</p><h2>{state.track.name}</h2></div><span className="tag muted-tag">{replay ? 'Sample replay' : demo ? 'Driving demo' : driver.runtime === 'python' ? 'Python engine' : 'Live engine'}</span></div>
           <div className="race-audio-controls">
             <button className={`sound-toggle ${sound.enabled ? 'sound-on' : ''}`} aria-pressed={sound.enabled} onClick={() => { void sound.toggle(); }}>
               <span aria-hidden="true">{sound.enabled ? '◖))' : '◖×'}</span>

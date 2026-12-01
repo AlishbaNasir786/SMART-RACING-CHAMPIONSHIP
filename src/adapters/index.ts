@@ -27,7 +27,8 @@ import { ChampionshipSession, racerNames } from './championship-session';
 import { TrackGenerator } from '../core/generation/TrackGenerator';
 import { primMST } from '../core/algorithms/mst/mst';
 import { placeTrackFeatures } from '../core/algorithms/backtracking/trackPlacement';
-import { RaceEngine } from '../core/engine/RaceEngine';
+import { RaceEngine, type EngineSetup } from '../core/engine/RaceEngine';
+import { PythonRaceEngine, type RaceEnginePort } from './python-race';
 import type { RaceEventInput } from '../core/events/EventProcessor';
 import { ResourceAdvisor } from '../core/resources/ResourceAdvisor';
 import { PRESET_WEIGHTS, MAX_FUEL } from '../core/config';
@@ -305,39 +306,43 @@ const circuitsCatalog: CircuitChoice[] = [
 
 class LiveEngineDriver implements RaceDriver {
   readonly kind = 'live' as const;
-  private readonly engine: RaceEngine;
+  private readonly engine: RaceEnginePort;
   private readonly track: TrackMapData;
   private recorded = false;
   private readonly gears = new Map<number, number>();
   private readonly recordResults?: (results: ReturnType<RaceEngine['getResults']>) => void;
 
-  constructor(engine: RaceEngine, track: TrackMapData, recordResults?: (results: ReturnType<RaceEngine['getResults']>) => void, private readonly carId?: CarId) {
+  constructor(engine: RaceEnginePort, track: TrackMapData, recordResults?: (results: ReturnType<RaceEngine['getResults']>) => void, private readonly carId?: CarId, readonly runtime: 'python' | 'typescript' = 'typescript') {
     this.engine = engine;
     this.track = track;
     this.recordResults = recordResults;
   }
 
-  start(): void {
-    this.engine.start();
+  start(): void | Promise<void> { return this.engine.start(); }
+
+  step(seconds: number): void | Promise<void> {
+    const update = this.engine.step(seconds);
+    const record = () => {
+      if (this.engine.getState().phase === 'finished' && !this.recorded) {
+        this.recorded = true;
+        this.recordResults?.(this.engine.getResults());
+      }
+    };
+    if (update instanceof Promise) return update.then(record);
+    record();
   }
 
-  step(seconds: number): void {
-    this.engine.step(seconds);
-    const state = this.engine.getState();
-    if (state.phase === 'finished' && !this.recorded) {
-      this.recorded = true;
-      this.recordResults?.(this.engine.getResults());
-    }
-  }
-
-  restart(): void {
-    this.engine.restart();
+  restart(): void | Promise<void> {
     this.gears.clear();
+    return this.engine.restart();
   }
 
-  activateNitro(): void {
-    this.engine.activateNitro();
+  activateNitro(): void | Promise<void> {
+    const update = this.engine.activateNitro();
+    if (update instanceof Promise) return update.then(() => {});
   }
+
+  dispose(): void { this.engine.dispose?.(); }
 
   getState(): RaceViewState {
     const s = this.engine.getState();
@@ -393,7 +398,7 @@ class LiveEngineDriver implements RaceDriver {
       track: { ...this.track, ...liveTrack,
         roads: liveTrack.roads.map(road => ({ ...road,
           closureProgress: s.roadblocks.find(block => block.edgeId === road.id)?.progress })) },
-      cars: carViews,
+      cars: s.phase === 'finished' ? carViews.sort((a, b) => a.position - b.position) : carViews,
       events: s.events.map(event => {
         const racer = s.cars.find(car => event.message.startsWith(`${car.name}:`));
         const label = carViews.find(car => car.id === racer?.id)?.label;
@@ -452,59 +457,77 @@ export const productionRaceSetupProvider: RaceSetupProvider = {
       });
     }
 
-    const raw = circuitSources.get(request.circuitId)!;
-    const vertices = raw.vertices;
-    const edges = raw.edges;
-    const circuitChoice = circuitsCatalog.find(c => c.id === request.circuitId)!;
-    const selectedServices: number[] = [];
-    if (request.resourcePlanId) {
-      const plan = computeResourceAdvice(request).plans.find(candidate => candidate.id === request.resourcePlanId);
-      if (!plan?.feasible) throw new Error('Select an available, physically feasible resource plan.');
-      selectedServices.push(...plan.items.map(id => Number(id.split('-').at(-1))));
+    const { setup, track, recordResults } = prepareEngineSetup(request);
+    return new LiveEngineDriver(new RaceEngine(setup), track, recordResults, request.carId);
+  },
+};
+
+function prepareEngineSetup(request: RaceSetupRequest) {
+  validateSetupRequest(productionRaceSetupProvider, request);
+  const raw = circuitSources.get(request.circuitId)!;
+  const vertices = raw.vertices;
+  const edges = raw.edges;
+  const circuitChoice = circuitsCatalog.find(c => c.id === request.circuitId)!;
+  const selectedServices: number[] = [];
+  if (request.resourcePlanId) {
+    const plan = computeResourceAdvice(request).plans.find(candidate => candidate.id === request.resourcePlanId);
+    if (!plan?.feasible) throw new Error('Select an available, physically feasible resource plan.');
+    selectedServices.push(...plan.items.map(id => Number(id.split('-').at(-1))));
+  }
+
+  // Fixed surface hazards accompany seeded, route-aware random road closures.
+  const events: RaceEventInput[] = [];
+  if (request.eventsEnabled) {
+    const openEdge = edges.find((e) => !e.isShortcut && e.status === 'Open');
+    const secondEdge = edges.filter((e) => !e.isShortcut && e.status === 'Open')[2];
+
+    if (openEdge) {
+      events.push({
+        eventId: 'speed-restriction-sector',
+        triggerTime: 12,
+        effect: { type: 'speed-restriction', edgeId: openEdge.id, duration: 15, speedCap: 45 },
+      });
     }
-
-    // Fixed surface hazards accompany seeded, route-aware random road closures.
-    const events: RaceEventInput[] = [];
-    if (request.eventsEnabled) {
-      const openEdge = edges.find((e) => !e.isShortcut && e.status === 'Open');
-      const secondEdge = edges.filter((e) => !e.isShortcut && e.status === 'Open')[2];
-
-      if (openEdge) {
-        events.push({
-          eventId: 'speed-restriction-sector',
-          triggerTime: 12,
-          effect: { type: 'speed-restriction', edgeId: openEdge.id, duration: 15, speedCap: 45 },
-        });
-      }
-      if (secondEdge) {
-        events.push({
-          eventId: 'oil-spill-hazard',
-          triggerTime: 24,
-          effect: { type: 'oil-spill', edgeId: secondEdge.id, duration: 14, difficultyPenalty: 2, speedCap: 40 },
-        });
-      }
+    if (secondEdge) {
+      events.push({
+        eventId: 'oil-spill-hazard',
+        triggerTime: 24,
+        effect: { type: 'oil-spill', edgeId: secondEdge.id, duration: 14, difficultyPenalty: 2, speedCap: 40 },
+      });
     }
+  }
 
-    const engine = new RaceEngine({
-      trackName: raw.name,
-      vertices,
-      edges,
-      startVertexId: vertices.find((v) => v.type === 'Start')?.id ?? 0,
-      laps: request.laps,
-      initialNitro: request.initialNitro,
-      initialFuel: circuitChoice.initialFuel,
-      selectedServices,
-      carId: request.carId,
-      mainRoute: raw.mainRoute,
-      preset: request.preset
-        ? (request.preset.charAt(0).toUpperCase() + request.preset.slice(1) as CostPreset)
-        : 'Balanced',
-      events: events.length > 0 ? events : undefined,
-      roadblockSeed: request.eventsEnabled ? Math.floor(Math.random() * 0x100000000) : undefined,
-    });
+  const setup: EngineSetup = {
+    trackName: raw.name,
+    vertices,
+    edges,
+    startVertexId: vertices.find((v) => v.type === 'Start')?.id ?? 0,
+    laps: request.laps,
+    initialNitro: request.initialNitro,
+    initialFuel: circuitChoice.initialFuel,
+    selectedServices,
+    carId: request.carId,
+    mainRoute: raw.mainRoute,
+    preset: request.preset
+      ? (request.preset.charAt(0).toUpperCase() + request.preset.slice(1) as CostPreset)
+      : 'Balanced',
+    events: events.length > 0 ? events : undefined,
+    roadblockSeed: request.eventsEnabled ? Math.floor(Math.random() * 0x100000000) : undefined,
+  };
+  const recordResults = request.mode === 'championship' ? championship.prepare(request.circuitId) : undefined;
+  return { setup, track: circuitChoice.track, recordResults };
+}
 
-    const recordResults = request.mode === 'championship' ? championship.prepare(request.circuitId) : undefined;
-    return new LiveEngineDriver(engine, circuitChoice.track, recordResults, request.carId);
+/** The application uses Python; the native provider remains a test/reference backend. */
+export const pythonRaceSetupProvider: RaceSetupProvider = {
+  ...productionRaceSetupProvider,
+  get championshipCircuitId() { return championship.nextCircuitId; },
+  get championshipComplete() { return championship.complete; },
+  async createRace(request, signal) {
+    if (request.circuitId === 'driving-demo') return productionRaceSetupProvider.createRace(request, signal);
+    const { setup, track, recordResults } = prepareEngineSetup(request);
+    const engine = await PythonRaceEngine.create(setup, signal);
+    return new LiveEngineDriver(engine, track, recordResults, request.carId, 'python');
   },
 };
 

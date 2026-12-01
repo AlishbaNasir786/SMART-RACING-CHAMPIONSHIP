@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RaceDriver, RaceViewState } from '../adapters/race-view';
 
 function readDriver(driver: RaceDriver): { state: RaceViewState | null; error: string | null } {
@@ -11,20 +11,31 @@ export function useRaceController(driver: RaceDriver) {
   const [reading, setReading] = useState(() => readDriver(driver));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const controlVersion = useRef(0);
 
   useEffect(() => {
-    const pauseWhenHidden = () => { if (document.hidden) setPlaying(false); };
+    const pauseWhenHidden = () => { if (document.hidden) { controlVersion.current++; setPlaying(false); } };
     document.addEventListener('visibilitychange', pauseWhenHidden);
     return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
   }, []);
 
-  const perform = useCallback((action: () => void) => {
-    try { action(); setReading(readDriver(driver)); }
-    catch (error) {
-      setPlaying(false);
-      setReading((previous) => ({ ...previous, error: error instanceof Error ? error.message : 'Race update failed.' }));
-    }
-  }, [driver]);
+  const fail = useCallback((error: unknown) => {
+    setPlaying(false);
+    setReading(previous => ({ ...previous, error: error instanceof Error ? error.message : 'Race update failed.' }));
+  }, []);
+
+  const perform = useCallback((action: () => void | Promise<void>, after?: () => void) => {
+    const complete = () => {
+      setReading(readDriver(driver));
+      after?.();
+    };
+    try {
+      const update = action();
+      if (update instanceof Promise) {
+        void update.then(complete, fail);
+      } else complete();
+    } catch (error) { fail(error); }
+  }, [driver, fail]);
 
   useEffect(() => {
     if (!playing) return;
@@ -35,31 +46,37 @@ export function useRaceController(driver: RaceDriver) {
       if (disposed) return;
       const dt = last === undefined ? 0 : Math.min(0.1, Math.max(0, (timestamp - last) / 1000));
       last = timestamp;
+      const complete = () => {
+        if (disposed) return;
+        const next = readDriver(driver);
+        setReading(next);
+        if (next.error || next.state?.phase === 'finished') { setPlaying(false); return; }
+        request = requestAnimationFrame(tick);
+      };
       try {
-        driver.step(dt * speed);
-        const state = driver.getState();
-        setReading({ state, error: null });
-        if (state.phase === 'finished') { setPlaying(false); return; }
-      } catch (error) {
-        setReading((previous) => ({ ...previous, error: error instanceof Error ? error.message : 'Race update failed.' }));
-        setPlaying(false);
-        return;
-      }
-      request = requestAnimationFrame(tick);
+        const update = driver.step(dt * speed);
+        if (update instanceof Promise) {
+          void update.then(complete, error => { if (!disposed) fail(error); });
+        } else complete();
+      } catch (error) { fail(error); }
     };
     request = requestAnimationFrame(tick);
     return () => { disposed = true; cancelAnimationFrame(request); };
-  }, [driver, playing, speed]);
+  }, [driver, playing, speed, fail]);
 
   return {
     ...reading, playing, speed, setSpeed,
     play: () => {
-      try { driver.start(); const next = readDriver(driver); setReading(next); setPlaying(next.error === null && (next.state?.phase === 'running' || next.state?.phase === 'countdown')); }
-      catch (error) { setReading((previous) => ({ ...previous, error: error instanceof Error ? error.message : 'Unable to start.' })); }
+      const version = ++controlVersion.current;
+      perform(() => driver.start(), () => {
+        if (controlVersion.current !== version) return;
+        const next = readDriver(driver);
+        setPlaying(next.error === null && (next.state?.phase === 'running' || next.state?.phase === 'countdown'));
+      });
     },
-    pause: () => setPlaying(false),
-    restart: () => { setPlaying(false); perform(() => driver.restart()); },
-    seek: (seconds: number) => { setPlaying(false); perform(() => driver.seek?.(seconds)); },
+    pause: () => { controlVersion.current++; setPlaying(false); },
+    restart: () => { controlVersion.current++; setPlaying(false); perform(() => driver.restart()); },
+    seek: (seconds: number) => { controlVersion.current++; setPlaying(false); perform(() => driver.seek?.(seconds)); },
     activateNitro: () => perform(() => driver.activateNitro?.()),
   };
 }

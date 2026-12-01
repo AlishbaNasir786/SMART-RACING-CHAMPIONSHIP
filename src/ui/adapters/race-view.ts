@@ -44,11 +44,13 @@ export interface RaceViewState {
 
 export interface RaceDriver {
   kind: 'live' | 'replay' | 'demo';
+  runtime?: 'python' | 'typescript';
   getState(): RaceViewState;
-  start(): void;
-  step(seconds: number): void;
-  restart(): void;
-  activateNitro?(): void;
+  start(): void | Promise<void>;
+  step(seconds: number): void | Promise<void>;
+  restart(): void | Promise<void>;
+  activateNitro?(): void | Promise<void>;
+  dispose?(): void;
   /** Replay only: presentation seeking never rewinds a live engine. */
   seek?(seconds: number): void;
   duration?: number;

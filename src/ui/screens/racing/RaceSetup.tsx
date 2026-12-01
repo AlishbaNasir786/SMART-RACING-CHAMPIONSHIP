@@ -49,7 +49,7 @@ export function RaceSetup({ mode, provider, showLabels, onPrepared, onExplore, c
     try {
       validateSetupRequest(provider, chosen);
       const driver = await provider.createRace(chosen, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) { driver.dispose?.(); return; }
       validatePreparedRace(driver, circuit, chosen);
       pending.current = null; setBusy(false); onPrepared(driver, chosen);
     } catch (failure) {
