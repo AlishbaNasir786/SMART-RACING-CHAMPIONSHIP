@@ -36,6 +36,7 @@ import type { Vertex, Edge, CostPreset, ChampionshipEntry, ResourceItem, RouteRe
 import type { PresetProvider, PresetRouteView } from '../ui/adapters/preset-view';
 import { routePresets } from '../ui/adapters/preset-view';
 import { validateSetupRequest } from '../ui/adapters/race-setup';
+import { mapDataToCoreGraph } from '../ui/adapters/core-track';
 import type { ChampionshipProvider, StandingView, ResultView, RankingMethod } from '../ui/adapters/championship-view';
 import type { RaceSetupProvider, RaceSetupRequest, CircuitChoice, ResourceAdvice } from '../ui/adapters/race-setup';
 import type { RaceDriver, RaceViewState, RacerView } from '../ui/adapters/race-view';
@@ -103,50 +104,6 @@ function toTrackMapData(
       routing: { distance: e.distance, baseTime: e.baseTime, fuelCost: e.fuelCost, difficulty: e.difficulty, speedCap: e.speedCap },
     })),
   };
-}
-
-function mapDataToCoreGraph(track: TrackMapData): { vertices: Vertex[]; edges: Edge[] } {
-  const vMap = new Map<number, MapVertex>(track.vertices.map((v) => [v.id, v]));
-  const vertices: Vertex[] = track.vertices.map((v) => ({
-    id: v.id,
-    x: v.x,
-    y: v.y,
-    type: v.coreType ?? (v.kind === 'start'
-      ? 'Start'
-      : v.kind === 'checkpoint'
-      ? 'Checkpoint'
-      : v.kind === 'fuel'
-      ? 'FuelStation'
-      : v.kind === 'nitro'
-      ? 'NitroPickup'
-      : v.kind === 'dead-end'
-      ? 'DeadEnd'
-      : 'Intersection'),
-    checkpointOrder: v.checkpointOrder,
-    active: v.active ?? true,
-  }));
-
-  const edges: Edge[] = track.roads.map((r) => {
-    const fromV = vMap.get(r.from)!;
-    const toV = vMap.get(r.to)!;
-    // Legacy demonstration maps have no source costs. Official maps always carry routing data.
-    const dist = r.routing?.distance ?? Math.max(10, Math.round(Math.hypot(toV.x - fromV.x, toV.y - fromV.y)));
-    return {
-      id: r.id,
-      from: r.from,
-      to: r.to,
-      distance: dist,
-      baseTime: r.routing?.baseTime ?? Math.max(2, Math.round(dist / 15)),
-      fuelCost: r.routing?.fuelCost ?? Math.max(1, Math.round(dist / 40)),
-      difficulty: r.routing?.difficulty ?? (r.shortcut ? 3 : 2),
-      speedCap: r.routing?.speedCap,
-      status: r.status === 'blocked' ? 'Blocked' : r.status === 'restricted' ? 'Restricted' : 'Open',
-      isShortcut: Boolean(r.shortcut),
-      directed: Boolean(r.directed),
-    };
-  });
-
-  return { vertices, edges };
 }
 
 /** Display the same effective travel time used by the scalar cost function. */
