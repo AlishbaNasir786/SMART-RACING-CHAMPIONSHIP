@@ -26,6 +26,8 @@ describe('Explorer integration', () => {
 
   it('selects a genuine alternative and resets its selection when endpoints change', () => {
     render(<TrackExplorer showLabels />);
+    // Both forward branches join after checkpoint 7 on this one-way fixture.
+    fireEvent.change(screen.getByLabelText('Destination vertex'), { target: { value: '7' } });
     fireEvent.click(screen.getByRole('button', { name: /Alternative 1/ }));
     expect(screen.getByRole('status')).toHaveTextContent('Alternative 1:');
     expect(document.querySelectorAll('.map-road.highlighted').length).toBeGreaterThan(0);

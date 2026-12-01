@@ -53,6 +53,20 @@ class RaceTests(unittest.TestCase):
                     self.assertTrue(
                         all(car["completedLaps"] == laps for car in engine.cars)
                     )
+                    self.assertTrue(
+                        all(edge["directed"] for edge in engine.graph.original_edges)
+                    )
+                    self.assertFalse(
+                        any(edge_id.endswith("~rev") for edge_id in engine.graph.edges)
+                    )
+                    for car in engine.cars:
+                        for road in car["routeHistory"]:
+                            if not road["retreat"]:
+                                edge = engine.graph.edges[road["edgeId"]]
+                                self.assertEqual(
+                                    (road["from"], road["to"]),
+                                    (edge["from"], edge["to"]),
+                                )
                     self.assertEqual(
                         sorted(result["finishPosition"] for result in engine.results),
                         [1, 2, 3, 4],
@@ -144,7 +158,11 @@ class RaceTests(unittest.TestCase):
         )
 
     def test_temporary_hazards_overlap_and_restore_both_directions(self):
-        engine = RaceEngine(circuit_setup())
+        # A deliberate two-way test fixture checks generic graph support.
+        # The actual racing circuits are all one-way.
+        setup = circuit_setup()
+        setup["edges"][0]["directed"] = False
+        engine = RaceEngine(setup)
         edge = next(
             edge for edge in engine.graph.original_edges if not edge["directed"]
         )

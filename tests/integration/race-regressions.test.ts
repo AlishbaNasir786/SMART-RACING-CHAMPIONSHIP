@@ -61,7 +61,7 @@ describe('Physical race regressions', () => {
   }, 15000);
 
   it('takes an available closure detour and preserves legal vertex continuity', () => {
-    const engine = make(); engine.blockEdge('gp-0-1'); engine.start();
+    const engine = make(); engine.blockEdge('gp-1-2'); engine.start();
     for (let tick = 0; tick < 1600 && engine.getState().phase !== 'finished'; tick++) {
       engine.step(0.25);
       const state = engine.getState();

@@ -446,7 +446,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -458,7 +458,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -470,7 +470,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -482,7 +482,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -638,7 +638,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -650,7 +650,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -662,7 +662,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -674,7 +674,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -830,7 +830,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -842,7 +842,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -854,7 +854,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -866,7 +866,7 @@
       "fuelCost": 0.4,
       "difficulty": 3,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     },
     {
@@ -986,7 +986,7 @@
       "fuelCost": 0.5,
       "difficulty": 1,
       "status": "Open",
-      "directed": false,
+      "directed": true,
       "isShortcut": false
     }
   ],

@@ -108,7 +108,8 @@ export class TrackValidator {
       if (!vertices.some(v => v.type === 'NitroPickup' && v.active)) errors.push('At least one active nitro pickup is required.');
       for (const vertex of vertices.filter(v => v.type === 'DeadEnd')) {
         const neighbors = new Set(graph.getAllNeighborEdges(vertex.id).map(edge => edge.to));
-        if (neighbors.size > 1) errors.push(`Vertex ${vertex.id} is labelled DeadEnd but has multiple exits.`);
+        const forwardExit = graph.getNeighbors(vertex.id).some(edge => edge.directed && dijkstra(graph, edge.to, startVertex.id, 'Balanced'));
+        if (neighbors.size > 1 || forwardExit) errors.push(`Vertex ${vertex.id} is labelled DeadEnd but has a forward route to the finish or multiple exits.`);
       }
       const waypoints = [...checkpoints.map(v => v.id), startVertex.id];
       let current = startVertex.id;

@@ -124,7 +124,9 @@ export class TrackGenerator {
       //    (Bug fix: previously primMST result was discarded; now we capture mstEdges)
       const { mstEdges: tree } = primMST(rawVertices, candidateEdges);
       if (tree.length !== rawVertices.length - 1) continue;
-      const mstEdges = tree.map(edge => ({ ...edge, id: edge.id.replace(/~rev$/, '') }));
+      // Prim may traverse a candidate backwards. Restore the authored direction
+      // before converting the completed undirected backbone into racing roads.
+      const mstEdges = tree.map(edge => ({ ...candidateEdges.find(candidate => candidate.id === edge.id.replace(/~rev$/, ''))! }));
       const used = new Set(mstEdges.map(edge => edge.id));
       for (const edge of candidateEdges) if (!used.has(edge.id)) mstEdges.push({ ...edge });
 
@@ -174,13 +176,31 @@ export class TrackGenerator {
 
       if (!placement.success) continue;
 
-      // 6. Validate complete circuit
-      const validation = TrackValidator.validate(placement.vertices, allEdges);
+      // 6. Make racing roads one-way, then validate directed lap and fuel access.
+      const racingEdges = allEdges.map(edge => ({ ...edge, directed: true }));
+      // Forward bypasses keep closures recoverable without driving against traffic.
+      // A spaced service on a bypass also keeps fuel reachable around the loop.
+      for (let index = 1; index < count - 1; index += 3) {
+        const road = candidateEdges[index];
+        const from = rawVertices[road.from], to = rawVertices[road.to];
+        const length = Math.max(1, Math.hypot(to.x - from.x, to.y - from.y));
+        const x = Math.round((from.x + to.x) / 2 - (to.y - from.y) / length * 40);
+        const y = Math.round((from.y + to.y) / 2 + (to.x - from.x) / length * 40);
+        const hasNearbyFuel = placement.vertices.some(vertex => vertex.type === 'FuelStation' && Math.hypot(vertex.x - x, vertex.y - y) < 120);
+        const junction: Vertex = { id: placement.vertices.length, x, y, type: hasNearbyFuel ? 'Intersection' : 'FuelStation', active: true };
+        placement.vertices.push(junction);
+        for (const [part, a, b] of [[0, from, junction], [1, junction, to]] as const) {
+          const distance = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+          racingEdges.push({ ...road, id: `bypass-${index}-${part}`, from: a.id, to: b.id, directed: true,
+            distance, baseTime: Math.max(1, distance / 15), fuelCost: road.fuelCost * distance / Math.max(1, road.distance) });
+        }
+      }
+      const validation = TrackValidator.validate(placement.vertices, racingEdges);
       if (validation.valid) {
         return {
           name,
           vertices: placement.vertices,
-          edges: allEdges,
+          edges: racingEdges,
         };
       }
     }

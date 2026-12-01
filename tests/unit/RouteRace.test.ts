@@ -89,6 +89,8 @@ describe('supplied-route driving session', () => {
   it('supports route service stops and consumes a pickup only when capacity permits', () => {
     const setup = drivingDemoSetup();
     setup.racers = [{ ...setup.racers[0], route: [0, 1, 2, 11, 2, 3, 4, 5, 6, 7, 12, 7, 8, 9, 10, 0] }];
+    // This generic engine test deliberately supplies two-way service spurs.
+    setup.edges = setup.edges.map(edge => edge.id === 'shortcut-west' || edge.id === 'east-junction' ? { ...edge, directed: false } : edge);
     setup.config.fuelCapacity = 38; setup.config.initialNitro = 0;
     const engine = new RouteRace(setup); engine.start(); engine.step(100);
     const state = engine.getState();

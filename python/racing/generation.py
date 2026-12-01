@@ -129,6 +129,11 @@ def placement(request, recorder):
     vertices[0].pop("checkpointOrder", None)
     station_ids = []
     next_checkpoint_order = 1
+    # Role placement uses incident roads; routing still respects their directions.
+    degree = dict.fromkeys(graph.vertices, 0)
+    for edge in graph.original_edges:
+        degree[edge["from"]] += 1
+        degree[edge["to"]] += 1
 
     def requirements_met():
         for role, setting in ROLE_REQUIREMENTS.items():
@@ -153,8 +158,7 @@ def placement(request, recorder):
             return requirements_met()
 
         vertex = vertices[index]
-        degree = len(graph.adjacency[vertex["id"]])
-        if degree == 1:
+        if degree[vertex["id"]] == 1:
             roles = ["DeadEnd"]
         else:
             roles = []

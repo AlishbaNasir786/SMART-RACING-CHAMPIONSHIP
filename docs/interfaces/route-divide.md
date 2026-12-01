@@ -11,7 +11,7 @@ The layout starts with a single straight road from Start to checkpoint 1, follow
 | South | Checkpoint 5 to checkpoint 6 | Outer main road, balanced street, direct technical road, inner shortcut |
 | West | Checkpoint 8 to checkpoint 9 | Outer main road, balanced street, direct technical road, inner shortcut |
 
-Cars rejoin at mandatory checkpoints and split again in the next district. Short connecting streets carry the other checkpoints, fuel and nitro services. Bidirectional side streets connect main, balanced and technical roads inside each branching district. A two-way service spur is a dead end. The map contains 38 vertices and 59 physical edges; there are no overlapping parallel edges between identical endpoints.
+Cars rejoin at mandatory checkpoints and split again in the next district. Short connecting streets carry the other checkpoints, fuel and nitro services. One-way side streets connect main, balanced and technical roads inside each branching district in their authored from-to direction. A one-way service spur ends at a dead end. All roads in every supplied circuit, generated circuit and the driving demo now use directed normal travel; emergency turnback on a previously entered road remains a closure-recovery exception. The map contains 38 vertices and 59 physical edges; there are no overlapping parallel edges between identical endpoints.
 
 Each district has three-edge alternatives with these circuit costs:
 

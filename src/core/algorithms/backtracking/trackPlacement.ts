@@ -69,9 +69,9 @@ export function placeTrackFeatures(
 
   for (const e of edges) {
     adj.get(e.from)?.push({ neighbor: e.to, distance: e.distance });
-    if (!e.directed) {
-      adj.get(e.to)?.push({ neighbor: e.from, distance: e.distance });
-    }
+    // Physical degree determines roles. A one-way loop still has two incident
+    // roads; its single outgoing road does not make every vertex a dead end.
+    adj.get(e.to)?.push({ neighbor: e.from, distance: e.distance });
   }
 
   // Vertex 0 is always designated as Start
