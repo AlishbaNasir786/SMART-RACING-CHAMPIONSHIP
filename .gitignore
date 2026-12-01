@@ -11,3 +11,6 @@ experiments/results/*
 !experiments/results/.gitkeep
 *.log
 submission/
+__pycache__/
+*.py[cod]
+.venv/
