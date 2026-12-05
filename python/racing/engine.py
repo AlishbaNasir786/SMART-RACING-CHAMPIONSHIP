@@ -916,16 +916,44 @@ class RaceEngine:
             "distance"
         ] < braking_distance + self.roadblock_gap(edge):
             return False
+        remaining_goals = list(self.goals[car["id"]])
+        initial_used = car["id"] in self.refuel_decided
+        if not occupied:
+            upcoming = car["routeEdgeIds"][car["routeIndex"] + (0 if at_vertex else 1):]
+            hit = next((i for i, eid in enumerate(upcoming) if canonical(eid) == edge_id), None)
+            if hit is not None:
+                prefix = upcoming[:hit]
+                for eid in prefix:
+                    e = self.graph.edges[eid]
+                    reserve += edge_fuel(e) * (2 if car["nitroUntil"] > self.time else 1)
+                    source = e["to"]
+                    while remaining_goals and remaining_goals[0] == source:
+                        remaining_goals.pop(0)
+                    initial_used = False
+                if prefix and not self.can_reach_goals_list(graph, source, remaining_goals):
+                    for eid in reversed(prefix):
+                        e = self.graph.edges[eid]
+                        reserve += edge_fuel(e) * (2 if car["nitroUntil"] > self.time else 1)
+                        source = e["from"]
+                        if self.can_reach_goals_list(graph, source, remaining_goals):
+                            break
         return (
             car["fuel"] >= reserve
-            and self.can_reach_goals(car, graph, source)
+            and self.can_reach_goals_list(graph, source, remaining_goals)
             and fuel_journey(
-                graph, source, self.goals[car["id"]], car["fuel"] - reserve,
+                graph, source, remaining_goals, car["fuel"] - reserve,
                 allow_early_refuel=car["isHuman"] and self.setup.get("interactiveRefueling", False),
-                initial_purchase_used=car["id"] in self.refuel_decided,
+                initial_purchase_used=initial_used,
             )
             is not None
         )
+
+    def can_reach_goals_list(self, graph, source, goals):
+        for goal in goals:
+            if find_route(graph, source, goal) is None:
+                return False
+            source = goal
+        return True
 
     def dnf(self, car, reason):
         car.update(status="dnf", reason=reason, speed=0)
