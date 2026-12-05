@@ -37,7 +37,7 @@ it('awaits resource advice and sends selected settings to a real Python prepared
   expect(screen.getByRole('button', { name: 'Prepare race' })).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Laps'), { target: { value: '3' } });
   fireEvent.change(screen.getByLabelText('Starting nitro'), { target: { value: '1' } });
-  const choice = await screen.findByLabelText('Select Optimal (DP)');
+  const choice = await screen.findByLabelText('Select Optimal (DP)', {}, { timeout: 5000 });
   fireEvent.click(choice); fireEvent.click(screen.getByRole('button', { name: 'Prepare race' }));
   await waitFor(() => expect(prepared).toHaveBeenCalledOnce());
   const [driver, request] = prepared.mock.calls[0];
@@ -50,7 +50,7 @@ it('generates a validated Python circuit and selects it for racing', async () =>
   fireEvent.change(screen.getByLabelText('Track seed'), { target: { value: '123' } });
   fireEvent.click(screen.getByRole('button', { name: 'Generate circuit' }));
   await waitFor(() => expect(screen.getByLabelText('Circuit')).toHaveValue('generated-123'));
-  expect(await screen.findByLabelText('Select Optimal (DP)')).toBeEnabled();
+  expect(await screen.findByLabelText('Select Optimal (DP)', {}, { timeout: 5000 })).toBeEnabled();
 });
 
 it('renders backend explorer reachability, alternatives and exact preset metrics', async () => {

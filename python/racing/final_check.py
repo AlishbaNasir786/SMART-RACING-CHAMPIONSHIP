@@ -20,7 +20,7 @@ def main():
     steps = [
         ('typecheck', [npm, 'run', 'typecheck']),
         ('lint', [npm, 'run', 'lint']),
-        ('test', [npm, 'test', '--', '--reporter=json', '--outputFile=experiments/results/verification.json']),
+        ('test', [npm, 'test', '--', '--maxWorkers=2', '--reporter=json', '--outputFile=experiments/results/verification.json']),
         ('python', [sys.executable, '-m', 'python.racing.verify']),
         ('lab-http', [npm, 'run', 'python:lab-check']),
         ('race-http', [npm, 'run', 'python:race-check']),

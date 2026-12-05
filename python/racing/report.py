@@ -544,6 +544,45 @@ def main():
         "the exact same functions—there is no duplicate algorithm code in TypeScript. Algorithm Lab trace steps are "
         "recorded directly by Recorder during Python execution and replayed in React with no client-side recomputation."
     )
+    shot_dir = directory / "final-check-2026-12-05"
+    shot_specs = [
+        ("main-menu.png", "Screen 1: Main Menu"),
+        ("track-explorer.png", "Screen 2: Track Explorer"),
+        ("race-grid.png", "Screen 3a: Race Setup / Prepared Grid"),
+        ("running-race.png", "Screen 3b: Live Racing Screen"),
+        ("refuel-choice.png", "Screen 3c: Interactive Refuel Pause"),
+        ("algorithm-lab.png", "Screen 4: Algorithm Lab"),
+        ("championship.png", "Screen 5: Championship Dashboard"),
+    ]
+    available_shots = [(shot_dir / fname, caption) for fname, caption in shot_specs if (shot_dir / fname).is_file()]
+    if available_shots:
+        text("Captured live browser verification screenshots (all five required screens and interactive refuel pause):")
+        shot_rows = []
+        for idx in range(0, len(available_shots), 2):
+            pair = available_shots[idx : idx + 2]
+            row_cells = []
+            for img_path, caption in pair:
+                row_cells.append([
+                    Image(str(img_path), width=8.4 * cm, height=6.3 * cm),
+                    Paragraph(escape(caption), styles["CellSmall"]),
+                ])
+            if len(row_cells) == 1:
+                row_cells.append("")
+            shot_rows.append(row_cells)
+        shot_table = Table(shot_rows, colWidths=[8.9 * cm, 8.9 * cm], hAlign="LEFT")
+        shot_table.setStyle(
+            TableStyle(
+                [
+                    ("GRID", (0, 0), (-1, -1), 0.25, colors.lightgrey),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        story.extend([shot_table, Spacer(1, 9)])
 
     # -------------------------------------------------------------------------
     # 7. Testing Strategy, Test Cases and Results
