@@ -7,7 +7,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev-python.mjs",
     "dev:python": "node scripts/dev-python.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
@@ -16,13 +16,17 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "experiments": "tsx experiments/run.ts",
+    "experiments": "python -m python.racing.experiments",
     "python:serve": "python -m python.racing serve",
-    "python:test": "python -m unittest discover -s python/tests -v",
-    "python:compare": "tsx experiments/python-parity.ts",
-    "python:lab-check": "tsx experiments/python-lab-check.ts",
-    "python:race-check": "tsx experiments/python-race-check.ts",
-    "submission:check": "tsx experiments/submission-check.ts"
+    "python:test": "python -m python.racing.verify",
+    "python:compare": "python -m unittest python.tests.test_application.MigratedAlgorithmCoverage -v",
+    "python:lab-check": "node scripts/run-check.mjs experiments/python-lab-check.ts",
+    "python:race-check": "node scripts/run-check.mjs experiments/python-race-check.ts",
+    "submission:check": "node scripts/run-check.mjs experiments/submission-check.ts",
+    "prebuild": "python -m python.racing.assets",
+    "assets:check": "python -m python.racing.assets --check",
+    "verify:final": "python -m python.racing.final_check",
+    "report": "python -m python.racing.report"
   },
   "dependencies": {
     "framer-motion": "^14.14.0",

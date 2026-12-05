@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Lives outside screen navigation so the complete music plays continuously. */
+/** Lives outside screen navigation so paused music resumes at the same position. */
 export function BackgroundMusic({ raceActive = false }: { raceActive?: boolean }) {
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(18);
@@ -8,7 +8,7 @@ export function BackgroundMusic({ raceActive = false }: { raceActive?: boolean }
   const intentMuted = useRef(false);
   const player = useRef<HTMLAudioElement | null>(null);
   const start = useRef<() => void>(() => {});
-  const previouslyRacing = useRef(false);
+  const raceSuppressed = useRef(raceActive);
 
   useEffect(() => {
     const audio = new Audio(`${import.meta.env.BASE_URL}audio/main.mp3`);
@@ -20,11 +20,11 @@ export function BackgroundMusic({ raceActive = false }: { raceActive?: boolean }
       document.removeEventListener('keydown', unlock, true);
     };
     const attempt = async () => {
-      if (disposed || intentMuted.current || pending) return;
+      if (disposed || intentMuted.current || raceSuppressed.current || pending) return;
       pending = true;
       try {
         await audio.play();
-        if (disposed || intentMuted.current) audio.pause();
+        if (disposed || intentMuted.current || raceSuppressed.current) audio.pause();
         else { setStatus('playing'); removeUnlock(); }
       } catch (error) {
         if (!disposed && !intentMuted.current) {
@@ -53,17 +53,11 @@ export function BackgroundMusic({ raceActive = false }: { raceActive?: boolean }
   useEffect(() => {
     const audio = player.current;
     if (!audio) return;
-    const target = raceActive ? 0 : volume / 100;
-    const transition = previouslyRacing.current !== raceActive;
-    previouslyRacing.current = raceActive;
-    if (!transition) { audio.volume = target; return; }
-    const from = audio.volume, began = Date.now();
-    const timer = window.setInterval(() => {
-      const progress = Math.min(1, (Date.now() - began) / 800);
-      audio.volume = from + (target - from) * progress;
-      if (progress === 1) window.clearInterval(timer);
-    }, 40);
-    return () => window.clearInterval(timer);
+    const wasRacing = raceSuppressed.current;
+    raceSuppressed.current = raceActive;
+    audio.volume = volume / 100;
+    if (raceActive) audio.pause();
+    else if (wasRacing && !intentMuted.current) start.current();
   }, [volume, raceActive]);
 
   const label = muted ? 'Enable background music' : status === 'playing' ? 'Mute background music'
@@ -78,7 +72,7 @@ export function BackgroundMusic({ raceActive = false }: { raceActive?: boolean }
         if (status === 'error') player.current?.load();
         start.current();
       }
-    }}>{muted ? 'Music off' : status === 'playing' ? raceActive ? 'Music faded' : 'Music on' : status === 'error' ? 'Retry music' : 'Play music'}</button>
+    }}>{muted ? 'Music off' : status === 'playing' ? raceActive ? 'Music paused' : 'Music on' : status === 'error' ? 'Retry music' : 'Play music'}</button>
     <button className="app-music-restart" type="button" data-background-music-control aria-label="Restart background music" title="Restart song" onClick={() => {
       const audio = player.current;
       if (!audio) return;

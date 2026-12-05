@@ -9,6 +9,7 @@ import {
   productionLabAlgorithms,
 } from '../../src/adapters';
 
+
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () {
@@ -81,8 +82,9 @@ describe('All 5 screens with production providers', () => {
     // Check circuit catalogue (loaded lazily)
     const circuitSelect = (await screen.findByLabelText('Circuit')) as HTMLSelectElement;
     expect(circuitSelect).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Grand Prix Raceway/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Grand Prix/i })).toBeInTheDocument();
 
+    await screen.findByLabelText(/Select Optimal \(DP\)/i);
     // Check resource advice
     expect(screen.getByRole('heading', { name: 'Resource recommendations' })).toBeInTheDocument();
     expect(screen.getAllByText(/Dynamic programming/i).length).toBeGreaterThan(0);

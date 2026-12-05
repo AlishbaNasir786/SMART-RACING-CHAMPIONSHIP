@@ -1,6 +1,8 @@
 import type { LabAlgorithm, LabStep, LabValue } from './algorithm-lab';
 import type { TrackMapData } from '../components/map/map-model';
 import { mapDataToCoreGraph } from './core-track';
+import { toTrackMapData } from '../../adapters/map-data';
+import type { Vertex } from '../../core/types';
 
 interface PythonResponse {
   result: Record<string, unknown> | null;
@@ -109,6 +111,7 @@ function buildRequest(
       minFuelStations: 1,
       minNitroPickups: 1,
       minStationSpacing: 80,
+      minObstacleCount: 1,
     };
   }
 
@@ -199,6 +202,7 @@ function playbackStep(
   raw: Record<string, unknown>,
   usesTrack: boolean,
   visited: number[],
+  track?: TrackMapData,
 ): LabStep {
   const stepType = String(raw.type);
   const vertex = typeof raw.vertex === 'number' ? raw.vertex : undefined;
@@ -230,8 +234,12 @@ function playbackStep(
       vertex,
       edge: typeof raw.edge === 'string' ? physicalEdgeId(raw.edge) : undefined,
       visited: [...visited],
+      frontier: Array.isArray(raw.frontier) ? raw.frontier.map(Number) : undefined,
       routeEdges: Array.isArray(raw.edgeIds) ? readEdgeIds(raw.edgeIds) : undefined,
     };
+    if (track && Array.isArray(raw.vertices) && raw.vertices.length) {
+      step.graph.track = toTrackMapData(track.name, raw.vertices as Vertex[], mapDataToCoreGraph(track).edges);
+    }
   }
 
   if (raw.array !== undefined) {
@@ -244,8 +252,15 @@ function playbackStep(
       rows: raw.values.map((value, budget) => [budget, Number(value)]),
     };
   }
+  if (Array.isArray(raw.events)) {
+    step.table = eventTable(raw.events);
+  }
 
   return step;
+}
+
+function eventTable(events: unknown[]): LabStep['table'] {
+  return { columns: ['ID', 'Time', 'Priority', 'Sequence', 'Status'], rows: events.filter(isObject).map(event => [String(event.id), Number(event.time), Number(event.priority), Number(event.sequence), String(event.status)]) };
 }
 
 function resultEdges(result: PythonResponse['result']): string[] {
@@ -302,11 +317,11 @@ function resultSummary(algorithm: LabAlgorithm, response: PythonResponse): Recor
   return summary;
 }
 
-/** Optional Python backend. An unavailable service never triggers a hidden fallback. */
+/** Workbench Python backend. An unavailable service never triggers a hidden fallback. */
 export function pythonLabAlgorithm(original: LabAlgorithm): LabAlgorithm {
   return {
     ...original,
-    description: `Python experiment: ${original.title}. Runs the hand-written Python core through the local service.`,
+    description: original.description,
     counterDescriptions: {
       ...original.counterDescriptions,
       swaps: 'Python heap/array swaps.',
@@ -320,7 +335,7 @@ export function pythonLabAlgorithm(original: LabAlgorithm): LabAlgorithm {
 
       for (const step of response.trace) {
         if (step.type !== 'done') {
-          emit(playbackStep(step, original.usesTrack, visited));
+          emit(playbackStep(step, original.usesTrack, visited, track));
         }
       }
 
@@ -333,6 +348,7 @@ export function pythonLabAlgorithm(original: LabAlgorithm): LabAlgorithm {
         counters: response.counters,
         graph: original.usesTrack ? { visited, routeEdges: resultEdges(result) } : undefined,
         array: arrayView(result?.sorted ?? result?.topK ?? result?.extracted),
+        table: Array.isArray(result?.records) ? eventTable(result.records) : undefined,
         state: summary,
       });
 

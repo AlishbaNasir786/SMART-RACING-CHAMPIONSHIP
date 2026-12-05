@@ -34,7 +34,12 @@ def championship_compare(left, right):
     if left_lap != right_lap:
         return compare_values(left_lap, right_lap)
 
-    return compare_values(left["racerId"], right["racerId"])
+    left_id, right_id = str(left["racerId"]), str(right["racerId"])
+    if left_id.lstrip('-').isdigit() and right_id.lstrip('-').isdigit():
+        comparison = compare_values(int(left_id), int(right_id))
+        if comparison:
+            return comparison
+    return compare_values(left_id, right_id)
 
 
 def merge_sort(values, compare, recorder=None):

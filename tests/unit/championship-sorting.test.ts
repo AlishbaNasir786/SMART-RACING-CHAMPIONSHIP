@@ -3,10 +3,11 @@ import { championshipSortingTrace, sortingPracticeRacers } from '../../src/ui/ad
 
 describe('championship sorting traces', () => {
   for (const method of ['merge', 'quick', 'heap'] as const) {
-    it(`${method} records intermediate core operations and the complete championship order`, () => {
+    it(`${method} records intermediate core operations and the complete championship order`, async () => {
       const input = structuredClone(sortingPracticeRacers);
-      const trace = championshipSortingTrace(input, method);
-      expect(trace.frames[0].entries).toEqual(input);
+      const trace = await championshipSortingTrace(input, method);
+      expect(trace.frames[0].entries.map(entry => entry.racerId)).toEqual([8, 3, 6, 1, 5, 7, 2, 4]);
+      expect(trace.frames[0].comparisons).toBe(0);
       expect(trace.frames.length).toBeGreaterThan(2);
       expect(trace.frames.at(-1)?.entries.map(entry => entry.racerId)).toEqual([4, 2, 7, 5, 1, 6, 3, 8]);
       expect(trace.frames.at(-1)?.phase).toBe('Sorting complete');
@@ -21,9 +22,9 @@ describe('championship sorting traces', () => {
       expect(trace.frames.at(-1)?.entries.find(entry => entry.racerId === 1)?.points).toBe(18);
       expect(input[0].points).toBe(18);
     });
-    it(`${method} handles empty and singleton standings`, () => {
-      expect(championshipSortingTrace([], method).frames.at(-1)?.entries).toEqual([]);
-      expect(championshipSortingTrace([sortingPracticeRacers[0]], method).frames.at(-1)?.entries).toEqual([sortingPracticeRacers[0]]);
+    it(`${method} handles empty and singleton standings`, async () => {
+      expect((await championshipSortingTrace([], method)).frames.at(-1)?.entries).toEqual([]);
+      expect((await championshipSortingTrace([sortingPracticeRacers[0]], method)).frames.at(-1)?.entries).toEqual([sortingPracticeRacers[0]]);
     });
   }
 });

@@ -3,6 +3,7 @@ import type { MapRoad, MapVertex, TrackMapData } from '../components/map/map-mod
 
 const vertexTypes: Record<MapVertex['kind'], VertexType> = {
   start: 'Start',
+  finish: 'Finish',
   checkpoint: 'Checkpoint',
   fuel: 'FuelStation',
   nitro: 'NitroPickup',

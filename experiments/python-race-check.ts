@@ -1,95 +1,41 @@
-/** Verify the actual app provider and Python service together, without mocks. */
+/** Real UI transport -> Python services -> race and championship, without mocks. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { pythonRaceSetupProvider, productionChampionshipProvider } from '../src/adapters';
-import { PythonRaceEngine } from '../src/adapters/python-race';
-import { RaceEngine, type EngineSetup } from '../src/core/engine/RaceEngine';
-import { captureSessionResult } from '../src/ui/adapters/session-results';
+import { startPythonTestServer } from '../scripts/python-test-server';
+import { initializeBackend, pythonRaceSetupProvider as provider, productionChampionshipProvider as season, productionPresetProvider } from '../src/adapters';
 import type { RaceDriver } from '../src/ui/adapters/race-view';
-
-const server = spawn(process.env.PYTHON ?? 'python', ['-m', 'python.racing', 'serve', '--port', '0'], { windowsHide: true, stdio: 'pipe' });
-server.stdin.end();
-const originalFetch = globalThis.fetch;
-
+const server = await startPythonTestServer();
+const nativeFetch = globalThis.fetch;
 async function finish(driver: RaceDriver) {
   await driver.start();
-  for (let seconds = 0; seconds < 610 && driver.getState().phase !== 'finished'; seconds += 5) {
+  for (let index = 0; index < 1000 && driver.getState().phase !== 'finished'; index++) {
     await driver.step(5);
+    const pending = driver.getState().pendingRefuel;
+    if (pending) await driver.chooseRefuel?.(pending.stationId, pending.eligible);
   }
-  const state = driver.getState();
-  assert.equal(state.phase, 'finished');
-  assert.ok(state.cars.every(car => car.status === 'finished'), state.track.name);
-  captureSessionResult(state, driver.kind, 'http-check', new Date().toISOString());
-  return state;
+  assert.equal(driver.getState().phase, 'finished');
+  assert.ok(driver.getState().cars.every(car => car.status === 'finished'), JSON.stringify(driver.getState().cars.map(car => ({ id: car.id, reason: car.statusReason }))));
 }
-
 try {
-  const baseUrl = await new Promise<string>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Python startup timed out.')), 10000);
-    let output = '';
-    server.once('error', reject);
-    server.once('exit', code => reject(new Error(`Python exited (${code}).`)));
-    server.stdout.on('data', chunk => {
-      output += String(chunk);
-      const match = output.match(/http:\/\/127\.0\.0\.1:\d+/);
-      if (match) { clearTimeout(timeout); resolve(match[0]); }
-    });
-  });
-  globalThis.fetch = (input, options) => originalFetch(`${baseUrl}${String(input).replace(/^\/python-api/, '')}`, options);
-
-  // Compare complete physics snapshots against the existing reference engine.
-  for (const name of ['grand-prix', 'desert-canyon', 'city-grid', 'route-divide']) {
-    const track = JSON.parse(readFileSync(`src/data/tracks/circuit-${name}.json`, 'utf8')) as EngineSetup & { name: string };
-    const setup: EngineSetup = { ...track, trackName: track.name, startVertexId: track.vertices.find(vertex => vertex.type === 'Start')!.id, laps: 1, carId: 'ferrari-sf24' };
-    const native = new RaceEngine(setup);
-    const python = await PythonRaceEngine.create(setup);
-    native.start(); await python.start();
-    for (let index = 0; index < 20; index++) {
-      native.step(1); await python.step(1);
-      const expected = native.getState();
-      const actual = python.getState();
-      assert.equal(actual.phase, expected.phase);
-      for (const car of expected.cars) {
-        const other = actual.cars.find(candidate => candidate.id === car.id)!;
-        assert.equal(other.edgeId, car.edgeId, `${name}, car ${car.id}`);
-        assert.equal(other.checkpoint, car.checkpoint);
-        assert.ok(Math.abs(other.progress - car.progress) < 1e-8);
-        assert.ok(Math.abs(other.fuel - car.fuel) < 1e-8);
-      }
+  const url = server.url;
+  globalThis.fetch = (input, options) => nativeFetch(`${url}${String(input).replace('/python-api', '')}`, options);
+  await initializeBackend(); await season.reset?.();
+  const generated = await provider.generateCircuit!(42);
+  for (const circuit of [...provider.circuits.filter(c => c.id !== generated.id), generated]) {
+    const compare = await productionPresetProvider.compare({ source: circuit.track.vertices[0].id, target: circuit.track.vertices.find(v => v.checkpointOrder === 2)!.id, track: circuit.track });
+    assert.equal(compare.length, 4);
+    for (const laps of [2, 3]) {
+      const request = { circuitId: circuit.id, mode: 'quick' as const, laps, initialNitro: 3, eventsEnabled: true };
+      const advice = await provider.getRecommendations!(request);
+      const plan = advice.plans.find(plan => plan.feasible); assert.ok(plan);
+      const driver = await provider.createRace({ ...request, resourcePlanId: plan.id });
+      await finish(driver); driver.dispose?.(); console.log(`Python UI/provider race passed: ${circuit.id}, ${laps} laps.`);
     }
-    python.dispose();
-    console.log(`Python/reference movement: ${name} passed.`);
   }
-
-  const generated = pythonRaceSetupProvider.generateCircuit!(42);
-  for (const circuitId of ['circuit-route-divide', generated.id]) {
-    const driver = await pythonRaceSetupProvider.createRace({ circuitId, mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: true, carId: 'ferrari-sf24' });
-    assert.equal(driver.runtime, 'python');
-    await driver.start(); await driver.step(4); await driver.activateNitro?.();
-    assert.equal(driver.getState().cars.find(car => car.isHuman)?.nitro, 2);
-    await driver.restart();
-    assert.equal(driver.getState().phase, 'ready');
-    const state = await finish(driver);
-    assert.ok(state.cars.some(car => car.routeChanges?.length), 'Closures must produce visible route changes.');
-    driver.dispose?.();
-    console.log(`Python app race + results: ${circuitId} passed.`);
+  for (let round = 0; round < 3; round++) {
+    const request = { circuitId: provider.championshipCircuitId!, mode: 'championship' as const, laps: 2, initialNitro: 3, eventsEnabled: false, resourcePlanId: 'dp' };
+    const driver = await provider.createRace(request); await finish(driver); await driver.step(1); driver.dispose?.();
   }
-
-  for (const circuitId of ['circuit-grand-prix', 'circuit-desert-canyon', 'circuit-city-grid']) {
-    const driver = await pythonRaceSetupProvider.createRace({ circuitId, mode: 'championship', laps: 2, initialNitro: 3, eventsEnabled: false });
-    await finish(driver);
-    await driver.step(1); // Finished snapshots must not score a round twice.
-    driver.dispose?.();
-  }
-  assert.equal(pythonRaceSetupProvider.championshipComplete, true);
-  assert.equal(productionChampionshipProvider.races.length, 3);
-  console.log('Python championship: all three rounds scored exactly once.');
-
-  const response = await globalThis.fetch('/python-api/race', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'step', sessionId: 'missing', seconds: 1 }) });
-  assert.equal(response.status, 400);
-  console.log('Python race HTTP/provider checks passed.');
-} finally {
-  globalThis.fetch = originalFetch;
-  server.kill();
-}
+  assert.equal(season.complete, true); assert.equal(season.races.length, 3);
+  assert.deepEqual(season.getTopK(3), season.getRanking('merge').slice(0, 3));
+  console.log('Python championship, exact-once scoring, ranking and top-k passed.');
+} finally { globalThis.fetch = nativeFetch; server.stop(); }

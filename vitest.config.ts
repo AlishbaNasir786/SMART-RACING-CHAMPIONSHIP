@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'node',
+    maxWorkers: 2,
+    pool: 'threads',
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     // UI tests opt into jsdom with: // @vitest-environment jsdom
     setupFiles: ['./tests/setup.ts'],

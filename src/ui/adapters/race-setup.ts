@@ -22,11 +22,11 @@ export interface ResourceAdvice { required: boolean; plans: readonly ResourcePla
 export interface RaceSetupProvider {
   circuits: readonly CircuitChoice[];
   defaultQuickCircuitId?: string;
-  generateCircuit?(seed: number): CircuitChoice;
+  generateCircuit?(seed: number): CircuitChoice | Promise<CircuitChoice>;
   /** Engine selects the next championship circuit; UI cannot override its order. */
   championshipCircuitId?: string;
   championshipComplete?: boolean;
-  getRecommendations?(request: RaceSetupRequest): ResourceAdvice;
+  getRecommendations?(request: RaceSetupRequest): ResourceAdvice | Promise<ResourceAdvice>;
   createRace(request: RaceSetupRequest, signal?: AbortSignal): RaceDriver | Promise<RaceDriver>;
 }
 

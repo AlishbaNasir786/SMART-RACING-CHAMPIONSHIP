@@ -1,3 +1,4 @@
+import { prepareLive, finishLive } from '../helpers/live';
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -14,10 +15,10 @@ function openDashboard() {
   fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /Championship/ }));
 }
 
-function finishNextRound() {
-  const driver = setup.createRace({ mode: 'championship', circuitId: setup.championshipCircuitId!, laps: 2, initialNitro: 3, eventsEnabled: false });
-  driver.start();
-  driver.step(300);
+async function finishNextRound() {
+  const driver = await prepareLive({ mode: 'championship', circuitId: setup.championshipCircuitId! });
+  await finishLive(driver);
+  driver.dispose?.();
   expect(driver.getState().phase).toBe('finished');
 }
 
@@ -25,23 +26,23 @@ describe('Championship navigation', () => {
   beforeEach(() => championship.reset?.());
 
   it('shows a clean season and continues to the next circuit after a recorded round', async () => {
-    finishNextRound();
+    await finishNextRound();
     openDashboard();
     expect(screen.getByText(/1 of 3 championship races completed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continue championship' }));
-    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to race setup/ }));
     const circuit = await screen.findByLabelText('Circuit', {}, { timeout: 10000 });
     expect(circuit).toHaveValue('circuit-desert-canyon');
     expect(circuit).toBeDisabled();
   }, 15000);
 
   it('declares the champion only after the final round and starts a fresh season', async () => {
-    finishNextRound(); finishNextRound(); finishNextRound();
+    await finishNextRound(); await finishNextRound(); await finishNextRound();
     openDashboard();
     expect(screen.getByText('CHAMPION')).toBeInTheDocument();
     expect(screen.getByText(/3 of 3 championship races completed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start new championship' }));
-    fireEvent.click(screen.getByRole('button', { name: /Continue to race setup/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to race setup/ }));
     expect(await screen.findByLabelText('Circuit', {}, { timeout: 10000 })).toHaveValue('circuit-grand-prix');
     expect(championship.races).toHaveLength(0);
     expect(championship.complete).toBe(false);

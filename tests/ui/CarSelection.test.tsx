@@ -102,12 +102,13 @@ describe('Formula garage', () => {
     fireEvent.click(nav.getByRole('button', { name: /Overview/ }));
     fireEvent.click(nav.getByRole('button', { name: /Race/ }));
     expect(screen.getByText('McLaren MCL38', { selector: '.selected-car-strip strong' })).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: 'Start driving demo' }));
+    fireEvent.click(await screen.findByLabelText('Select Optimal (DP)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare race' }));
     await waitFor(() => expect(createRace).toHaveBeenCalledOnce());
     expect(createRace.mock.calls[0][0]).toMatchObject({ carId: 'mclaren-mcl38' });
     const driver = await createRace.mock.results[0].value;
     expect(driver.getState().cars.find(car => car.isHuman)).toMatchObject({ carModel: 'MCL38', color: '#ff8700' });
-    driver.restart();
+    await driver.restart();
     expect(driver.getState().cars.find(car => car.isHuman)?.carModel).toBe('MCL38');
   });
 });

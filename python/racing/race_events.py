@@ -4,7 +4,7 @@ from copy import deepcopy
 import math
 
 from .common import Recorder, validate_integer, validate_number
-from .structures import MinHeap
+from .structures import EventQueue
 
 
 PRIORITIES = {
@@ -22,7 +22,7 @@ class RaceEvents:
         self.graph = graph
         self.log = log
         self.changed = changed
-        self.frontier = MinHeap(Recorder())
+        self.frontier = EventQueue(Recorder())
         self.sequence = 0
         self.time = 0
         self.pending = set()
@@ -36,21 +36,34 @@ class RaceEvents:
         return self.frontier.peek()[0] if self.frontier else math.inf
 
     def schedule(self, event):
-        event_id = event["eventId"]
-        time = validate_number(event["triggerTime"], "triggerTime")
+        if not isinstance(event,dict) or not isinstance(event.get('effect'),dict):
+            raise ValueError('An event needs an effect object.')
+        event_id = event.get("eventId")
+        time = validate_number(event.get("triggerTime"), "triggerTime")
         effect = deepcopy(event["effect"])
-        kind = effect["type"]
+        kind = effect.get("type")
         if (
-            kind not in PRIORITIES
+            not isinstance(kind,str) or kind not in PRIORITIES
             or not isinstance(event_id, str)
             or not event_id
             or event_id.startswith("@expiry/")
         ):
             raise ValueError("Invalid race event.")
-        if time < self.time or event_id in self.pending or event_id in self.effects:
+        if time < self.time or event_id in self.frontier.used:
             raise ValueError("Event must have a unique ID and a future trigger time.")
-        if "edgeId" in effect:
-            edge = self.graph.edges.get(effect["edgeId"])
+        edge_kind = kind in ("road-blockage", "shortcut", "oil-spill", "speed-restriction")
+        expected_fields = {
+            "road-blockage": {"type", "edgeId", "blocked"},
+            "shortcut": {"type", "edgeId", "open"},
+            "oil-spill": {"type", "edgeId", "duration", "difficultyPenalty", "speedCap"},
+            "speed-restriction": {"type", "edgeId", "duration", "speedCap"},
+            "fuel-availability": {"type", "vertexId", "duration", "active"},
+            "nitro-booster": {"type", "vertexId", "duration"},
+        }[kind]
+        if set(effect) - expected_fields:
+            raise ValueError("Invalid fields for this event type.")
+        if edge_kind:
+            edge = self.graph.edges.get(effect.get("edgeId"))
             if edge is None or effect["edgeId"].endswith("~rev"):
                 raise ValueError("Event road does not exist.")
             if kind == "shortcut" and not edge["isShortcut"]:
@@ -60,6 +73,11 @@ class RaceEvents:
             expected = "FuelStation" if kind == "fuel-availability" else "NitroPickup"
             if vertex is None or vertex["type"] != expected:
                 raise ValueError("Event service vertex does not exist.")
+        for field in ("blocked", "open", "active"):
+            if field in expected_fields and not isinstance(effect.get(field), bool):
+                raise ValueError(f"{field} must be boolean.")
+        if kind == "speed-restriction" and "speedCap" not in effect:
+            raise ValueError("A speed restriction needs a speedCap.")
         if kind not in ("road-blockage", "shortcut"):
             duration = validate_number(effect.get("duration"), "duration")
             if (
@@ -81,6 +99,12 @@ class RaceEvents:
     def push(self, time, priority, event_id, effect):
         self.frontier.push((time, priority, self.sequence, event_id, effect))
         self.sequence += 1
+
+    def cancel(self, event_id):
+        cancelled = self.frontier.cancel(event_id)
+        if cancelled:
+            self.pending.discard(event_id)
+        return cancelled
 
     def advance(self, time):
         while self.next_time() <= time:

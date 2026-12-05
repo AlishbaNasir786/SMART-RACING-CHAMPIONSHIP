@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { productionRaceSetupProvider } from '../../src/adapters';
+import { createDrivingDemo } from '../../src/ui/fixtures/driving-demo';
 import type { RaceDriver } from '../../src/ui/adapters/race-view';
 import { useRaceController } from '../../src/ui/hooks/useRaceController';
 
@@ -12,7 +12,7 @@ function controls() {
   let frameId = 0;
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frames.set(++frameId, callback); return frameId; });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-  const native = productionRaceSetupProvider.createRace({ circuitId: 'circuit-route-divide', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
+  const native = createDrivingDemo();
   let resolveStep: (() => void) | undefined;
   const driver: RaceDriver = {
     kind: 'live', runtime: 'python', getState: () => native.getState(),

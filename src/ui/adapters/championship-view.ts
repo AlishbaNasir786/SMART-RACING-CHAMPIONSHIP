@@ -35,12 +35,13 @@ export interface ChampionshipProvider {
   humanRacerId?: number;
   complete: boolean;
   /** Starts a fresh season and invalidates unfinished grids from the old season. */
-  reset?(): void;
+  reset?(): void | Promise<void>;
   races: readonly { id: string; name: string; results: readonly ResultView[] }[];
   /** Ordered core outputs. The UI never computes a championship comparator. */
   getRanking(method: RankingMethod): readonly StandingView[];
   /** Actual intermediate core outputs, starting from registration order. */
   getSortingTrace?(method: RankingMethod): ChampionshipSortingTrace;
+  getPracticeSortingTrace?(method: RankingMethod): ChampionshipSortingTrace;
   getTopK(k: number): readonly StandingView[];
   pointsHistory: readonly { race: string; [series: string]: number | string }[];
   /** Notify after core standings/history change; return an unsubscribe function. */

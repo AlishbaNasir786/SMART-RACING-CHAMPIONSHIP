@@ -6,7 +6,7 @@ export interface MapVertex {
   x: number;
   y: number;
   label: string;
-  kind: 'start' | 'checkpoint' | 'intersection' | 'fuel' | 'nitro' | 'dead-end';
+  kind: 'start' | 'finish' | 'checkpoint' | 'intersection' | 'fuel' | 'nitro' | 'dead-end';
   checkpointOrder?: number;
   active?: boolean;
   coreType?: VertexType;
@@ -15,6 +15,7 @@ export interface MapVertex {
 /** Same readable place names in map labels and recorded route paths. */
 export function mapVertexName(vertex: MapVertex): string {
   if (vertex.kind === 'start') return 'Start / Finish';
+  if (vertex.kind === 'finish') return 'Finish';
   if (vertex.kind === 'checkpoint') return `Checkpoint ${vertex.checkpointOrder ?? vertex.id}`;
   if (vertex.kind === 'fuel') return `Fuel Station ${vertex.id}`;
   if (vertex.kind === 'nitro') return `Nitro Pickup ${vertex.id}`;

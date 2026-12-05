@@ -10,17 +10,25 @@ import { useRaceAudio } from '../../hooks/useRaceAudio';
 export function RaceSession({ driver, showLabels, onViewResults, onComplete, onRestart, onRaceAudioActive }: { driver: RaceDriver; showLabels: boolean; onViewResults: () => void; onComplete?: (state: RaceViewState) => void; onRestart?: () => void; onRaceAudioActive?: (active: boolean) => void }) {
   const control = useRaceController(driver);
   const state = control.state;
+  const pendingRefuel = state?.pendingRefuel;
+  const refuelDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = refuelDialog.current;
+    if (!dialog) return;
+    if (pendingRefuel && !dialog.open) dialog.showModal();
+    else if (!pendingRefuel && dialog.open) dialog.close();
+  }, [pendingRefuel]);
   const sound = useRaceAudio(state, control.playing);
   const player = state?.cars.find((car) => car.isHuman);
   const replay = driver.kind === 'replay';
   const complete = state?.phase === 'finished';
-  const raceActive = control.playing && state?.phase === 'running' && player?.status !== 'finished' && player?.status !== 'dnf';
+  const raceActive = control.playing && (state?.phase === 'countdown' || state?.phase === 'running') && player?.status !== 'finished' && player?.status !== 'dnf';
   useEffect(() => {
     onRaceAudioActive?.(raceActive);
     return () => onRaceAudioActive?.(false);
   }, [raceActive, onRaceAudioActive]);
   const demo = driver.kind === 'demo';
-  const nitroAvailable = !replay && Boolean(driver.activateNitro) && control.playing && state?.phase === 'running' && Boolean(player && player.status === 'racing' && player.nitro > 0 && !player.boosting && !player.refueling);
+  const nitroAvailable = !pendingRefuel && !replay && Boolean(driver.activateNitro) && control.playing && state?.phase === 'running' && Boolean(player && player.status === 'racing' && player.nitro > 0 && !player.boosting && !player.refueling);
   const nitroHint = replay ? 'Nitro cannot be activated in a recorded preview.'
     : !driver.activateNitro ? 'Nitro control is unavailable for this session.'
     : complete ? 'Session complete. Restart to race again.'
@@ -43,6 +51,20 @@ export function RaceSession({ driver, showLabels, onViewResults, onComplete, onR
   if (!state) return <section className="panel integration-state" role="alert"><h2>Race state unavailable</h2><p>{control.error}</p><button className="button secondary" onClick={control.restart}>Retry race state</button></section>;
 
   return <>
+    <dialog ref={refuelDialog} className="panel refuel-dialog" aria-labelledby="refuel-title" aria-describedby="refuel-description" onCancel={event => event.preventDefault()}>
+      {pendingRefuel && <>
+        <p className="eyebrow">RACE PAUSED / FUEL STATION {pendingRefuel.stationId}</p>
+        <h2 id="refuel-title">Would you like to refuel?</h2>
+        <p id="refuel-description">Your fuel: {pendingRefuel.fuel.toFixed(1)} / 100 units. All racers and the race clock are paused while you decide.</p>
+        <p>{pendingRefuel.eligible ? `Refuel adds ${pendingRefuel.amount.toFixed(1)} units and costs ${pendingRefuel.stopSeconds} seconds after the race resumes. Skipping adds no fuel or stop time.` : 'Your tank is full. Continue without refueling at this station.'}</p>
+        {control.error && <p role="alert">{control.error}</p>}
+        <div className="playback-controls">
+          <button className="button primary" disabled={!pendingRefuel.eligible || control.choosingRefuel || Boolean(control.error)} onClick={() => control.chooseRefuel(true)}>Refuel and continue</button>
+          <button className="button secondary" autoFocus disabled={control.choosingRefuel || Boolean(control.error)} onClick={() => control.chooseRefuel(false)}>Skip and continue</button>
+          {control.error && <button className="button secondary" onClick={() => { onRestart?.(); control.restart(); }}>Restart session</button>}
+        </div>
+      </>}
+    </dialog>
     {replay && <div className="preview-banner"><strong>DISPLAY PREVIEW</strong><span>Illustrative snapshots only. This is not a playable race and awards no points.</span></div>}
     {demo && <div className="driving-demo-banner"><strong>ROUTE RACING</strong><span>Automatic driving · N to boost · draft circuit and settings</span></div>}
     {control.error && <div className="error-banner" role="alert"><strong>Race paused:</strong> {control.error} <button className="text-button" onClick={() => { onRestart?.(); control.restart(); }}>Restart session</button></div>}
@@ -70,9 +92,9 @@ export function RaceSession({ driver, showLabels, onViewResults, onComplete, onR
           </div>
           {sound.error && <p className="audio-error" role="status">{sound.error} Racing is available without sound.</p>}
           {!sound.enabled && !sound.error && state.phase === 'ready' && <p className="audio-start-hint">Sound starts with the race. Use M or the sound button to mute.</p>}
-          <RaceScene state={state} playing={control.playing} showLabels={showLabels} onTogglePause={() => { if (!complete && !control.error) { if (control.playing) control.pause(); else startRace(); } }} onNitro={control.activateNitro} nitroAvailable={nitroAvailable} onToggleSound={() => { void sound.toggle(); }} />
+          <RaceScene state={state} playing={control.playing} showLabels={showLabels} onTogglePause={() => { if (!pendingRefuel && !complete && !control.error) { if (control.playing) control.pause(); else startRace(); } }} onNitro={control.activateNitro} nitroAvailable={nitroAvailable} onToggleSound={() => { void sound.toggle(); }} />
           <div className="playback-controls">
-            <button className="button primary" disabled={complete || Boolean(control.error)} onClick={control.playing ? control.pause : startRace}>{control.playing ? 'Pause session' : state.phase === 'ready' ? replay ? 'Play preview' : 'Start race' : 'Resume session'}</button>
+            <button className="button primary" disabled={Boolean(pendingRefuel) || complete || Boolean(control.error)} onClick={control.playing ? control.pause : startRace}>{control.playing ? 'Pause session' : state.phase === 'ready' ? replay ? 'Play preview' : 'Start race' : 'Resume session'}</button>
             <button className="button secondary" onClick={() => { onRestart?.(); control.restart(); }}>Restart session</button>
             <div className="replay-speed"><label htmlFor="race-speed">{replay ? 'Replay speed' : 'Race speed'}</label><select id="race-speed" value={control.speed} onChange={(event) => control.setSpeed(Number(event.target.value))}><option value={1}>1×</option><option value={1.5}>1.5×</option><option value={2}>2×</option>{replay && <option value={4}>4×</option>}</select></div>
             {complete && <button className="button primary" onClick={onViewResults}>{replay ? 'View preview results' : 'View race results'}</button>}

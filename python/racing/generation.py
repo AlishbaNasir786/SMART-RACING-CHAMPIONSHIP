@@ -13,6 +13,8 @@ DEFAULT_CONSTRAINTS = {
     "minFuelStations": 2,
     "minNitroPickups": 2,
     "minStationSpacing": 150,
+    "minObstacleCount": 0,
+    "minObstacleSpacing": 80,
 }
 
 ROLE_REQUIREMENTS = {
@@ -110,6 +112,8 @@ def read_constraints(request):
         constraints[name] = validate_integer(constraints[name], name, 0, 50)
 
     validate_number(constraints["minStationSpacing"], "minStationSpacing")
+    validate_integer(constraints['minObstacleCount'], 'minObstacleCount', 0, 10)
+    validate_number(constraints['minObstacleSpacing'], 'minObstacleSpacing')
     return constraints
 
 
@@ -128,6 +132,7 @@ def placement(request, recorder):
     vertices[0]["active"] = True
     vertices[0].pop("checkpointOrder", None)
     station_ids = []
+    obstacle_edges = []
     next_checkpoint_order = 1
     # Role placement uses incident roads; routing still respects their directions.
     degree = dict.fromkeys(graph.vertices, 0)
@@ -155,7 +160,7 @@ def placement(request, recorder):
     def search(index):
         nonlocal next_checkpoint_order
         if index == len(vertices):
-            return requirements_met()
+            return requirements_met() and place_obstacles(0)
 
         vertex = vertices[index]
         if degree[vertex["id"]] == 1:
@@ -188,7 +193,7 @@ def placement(request, recorder):
                 station_ids.append(vertex["id"])
 
             recorder.count("assignments")
-            recorder.record_step("choose", vertex=vertex["id"], role=role)
+            recorder.record_step("choose", vertex=vertex["id"], role=role,vertices=deepcopy(vertices) if recorder.enabled else [])
             if search(index + 1):
                 return True
 
@@ -201,8 +206,43 @@ def placement(request, recorder):
             vertex.clear()
             vertex.update(previous)
             recorder.count("backtracks")
-            recorder.record_step("reject", vertex=vertex["id"])
+            recorder.record_step("reject", vertex=vertex["id"],vertices=deepcopy(vertices) if recorder.enabled else [])
 
+        return False
+
+    def place_obstacles(index):
+        if len(obstacle_edges) >= constraints['minObstacleCount']:
+            return True
+        if len(graph.original_edges) - index < constraints['minObstacleCount'] - len(obstacle_edges):
+            recorder.count('pruned')
+            return False
+        for candidate in range(index, len(graph.original_edges)):
+            edge = graph.original_edges[candidate]
+            midpoint = tuple((graph.vertices[edge['from']][axis] + graph.vertices[edge['to']][axis]) / 2 for axis in ('x','y'))
+            if any(math.dist(midpoint, chosen[1]) < constraints['minObstacleSpacing'] for chosen in obstacle_edges):
+                recorder.count('pruned')
+                continue
+            # Never choose a bridge: removing this road must preserve all
+            # reachability from Start. This is conservative for later hazards.
+            seen, pending = {vertices[0]['id']}, [vertices[0]['id']]
+            while pending:
+                vertex = pending.pop()
+                for neighbor in graph.neighbors(vertex):
+                    if neighbor['id'].removesuffix('~rev') == edge['id'] or neighbor['to'] in seen:
+                        continue
+                    seen.add(neighbor['to']); pending.append(neighbor['to'])
+            if len(seen) != len(vertices):
+                recorder.count('pruned')
+                continue
+            if recorder.counters['assignments'] >= assignment_limit:
+                raise ValueError('Placement exceeded maxAssignments.')
+            obstacle_edges.append((edge['id'], midpoint))
+            recorder.count('assignments')
+            recorder.record_step('choose', edge=edge['id'], role='Obstacle')
+            if place_obstacles(candidate + 1):
+                return True
+            obstacle_edges.pop(); recorder.count('backtracks')
+            recorder.record_step('reject', edge=edge['id'])
         return False
 
     required_vertices = sum(constraints[name] for name in ROLE_REQUIREMENTS.values())
@@ -215,4 +255,5 @@ def placement(request, recorder):
         "success": success,
         "backtracks": recorder.counters["backtracks"],
         "assignments": recorder.counters["assignments"],
+        "obstacleEdges": [edge_id for edge_id, _ in obstacle_edges],
     }

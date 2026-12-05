@@ -8,8 +8,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('optional Python workbench runtime', () => {
-  it('keeps TypeScript as the default and sends Python runs to the service', async () => {
+describe('Python workbench backend', () => {
+  it('uses Python automatically without a runtime selector', async () => {
     const response = new Response(JSON.stringify({
       algorithm: 'bfs',
       runtime: 'python',
@@ -42,25 +42,31 @@ describe('optional Python workbench runtime', () => {
       />,
     );
 
-    expect(screen.getByLabelText('Algorithm runtime')).toHaveValue('typescript');
-
-    fireEvent.change(screen.getByLabelText('Algorithm runtime'), {
-      target: { value: 'python' },
-    });
-    expect(screen.getByText(/in another terminal/)).toHaveTextContent('npm run python:serve');
+    expect(screen.queryByLabelText('Algorithm runtime')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Run algorithm' }));
     const replay = await screen.findByRole('heading', { name: 'Breadth-first search replay' });
 
     expect(replay).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toBe('/python-api/run');
     expect(JSON.parse(fetch.mock.calls[0][1].body).algorithm).toBe('bfs');
 
-    fireEvent.change(screen.getByLabelText('Algorithm runtime'), {
-      target: { value: 'typescript' },
+    fireEvent.change(screen.getByLabelText('Connected algorithm'), {
+      target: { value: 'dfs' },
     });
     expect(screen.queryByRole('heading', {
       name: 'Breadth-first search replay',
     })).not.toBeInTheDocument();
+  });
+
+  it('reports backend unavailability rather than executing locally', async () => {
+    const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetch);
+    render(<AlgorithmWorkbench track={productionRaceSetupProvider.circuits[0].track} showLabels />);
+    fireEvent.click(screen.getByRole('button', { name: 'Run algorithm' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Python service unavailable');
+    expect(screen.queryByRole('button', { name: 'Export trace JSON' })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

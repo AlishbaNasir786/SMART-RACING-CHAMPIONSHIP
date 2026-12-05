@@ -19,33 +19,44 @@ function fixture(play = vi.fn(async () => {})) {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('continuous app music', () => {
-  it('fades out for racing and restores the selected level without restarting or overriding mute', async () => {
-    const { players } = fixture();
-    const { rerender, unmount } = render(<BackgroundMusic />);
+  it('pauses during racing and resumes from the same position without overriding mute', async () => {
+    const { players, play } = fixture();
+    const { rerender } = render(<BackgroundMusic />);
     await screen.findByRole('button', { name: 'Mute background music' });
     fireEvent.change(screen.getByRole('slider', { name: 'Music volume' }), { target: { value: '60' } });
     players[0].currentTime = 88;
-    vi.useFakeTimers();
     rerender(<BackgroundMusic raceActive />);
-    act(() => { vi.advanceTimersByTime(400); });
-    expect(players[0].volume).toBeCloseTo(0.3);
-    act(() => { vi.advanceTimersByTime(400); });
-    expect(players[0].volume).toBe(0);
+    expect(players[0].pause).toHaveBeenCalledOnce();
+    expect(screen.getByText('Music paused')).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
     fireEvent.change(screen.getByRole('slider', { name: 'Music volume' }), { target: { value: '80' } });
-    expect(players[0].volume).toBe(0);
+    expect(play).toHaveBeenCalledOnce();
+    expect(players[0].currentTime).toBe(88);
     rerender(<BackgroundMusic />);
-    act(() => { vi.advanceTimersByTime(800); });
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
     expect(players[0].volume).toBe(0.8);
     expect(players[0].currentTime).toBe(88);
-    expect(players[0].play).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Mute background music' }));
     rerender(<BackgroundMusic raceActive />);
-    act(() => { vi.advanceTimersByTime(800); });
     rerender(<BackgroundMusic />);
-    act(() => { vi.advanceTimersByTime(800); });
-    expect(players[0].play).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: 'Enable background music' })).toBeInTheDocument();
-    unmount(); expect(vi.getTimerCount()).toBe(0);
+  });
+  it('does not start during commentary or allow a late play request to override a race pause', async () => {
+    let resolve: () => void = () => {};
+    const play = vi.fn(() => new Promise<void>(done => { resolve = done; }));
+    const { players } = fixture(play);
+    const { rerender } = render(<BackgroundMusic />);
+    players[0].currentTime = 36;
+    rerender(<BackgroundMusic raceActive />);
+    await act(async () => { resolve(); });
+    expect(players[0].pause).toHaveBeenCalledTimes(2);
+    fireEvent.pointerDown(document.body);
+    expect(play).toHaveBeenCalledOnce();
+    rerender(<BackgroundMusic />);
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(players[0].currentTime).toBe(36);
+    await act(async () => { resolve(); });
   });
   it('plays the complete original asset from the beginning and enables native looping', async () => {
     const { players, play } = fixture();

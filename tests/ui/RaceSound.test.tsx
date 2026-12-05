@@ -23,7 +23,7 @@ function fixture() {
 }
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-it('fades app music to zero for racing and restores it after pause or leaving the race', async () => {
+it('pauses app music for racing and resumes the same position after pause or leaving the race', async () => {
   const { players } = fixture();
   HTMLDialogElement.prototype.close = () => {};
   const driver = createDrivingDemo(); driver.start(); driver.step(3.2);
@@ -31,26 +31,24 @@ it('fades app music to zero for racing and restores it after pause or leaving th
   await screen.findByRole('button', { name: 'Mute background music' });
   const main = players.find(player => player.src.endsWith('/main.mp3'))!;
   main.currentTime = 60;
-  vi.useFakeTimers();
   const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }));
   fireEvent.click(navigation.getByRole('button', { name: /Race/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Resume session' }));
   await act(async () => {});
-  act(() => { vi.advanceTimersByTime(400); });
-  expect(main.volume).toBeCloseTo(0.09);
-  act(() => { vi.advanceTimersByTime(400); });
-  expect(main.volume).toBe(0);
+  expect(main.pause).toHaveBeenCalledOnce();
+  expect(main.play).toHaveBeenCalledOnce();
+  expect(main.currentTime).toBe(60);
   expect(players.find(player => player.src.endsWith('/race.mp3'))!.volume).toBe(0.2);
   fireEvent.click(screen.getByRole('button', { name: 'Pause session' }));
-  act(() => { vi.advanceTimersByTime(800); });
+  await act(async () => {});
+  expect(main.play).toHaveBeenCalledTimes(2);
   expect(main.volume).toBe(0.18);
   fireEvent.click(screen.getByRole('button', { name: 'Resume session' }));
   await act(async () => {});
-  act(() => { vi.advanceTimersByTime(800); });
-  expect(main.volume).toBe(0);
+  expect(main.pause).toHaveBeenCalledTimes(2);
   fireEvent.click(navigation.getByRole('button', { name: /Overview/ }));
-  act(() => { vi.advanceTimersByTime(800); });
-  expect(main.volume).toBe(0.18);
+  await act(async () => {});
+  expect(main.play).toHaveBeenCalledTimes(3);
   expect(main.currentTime).toBe(60);
   unmount();
 });

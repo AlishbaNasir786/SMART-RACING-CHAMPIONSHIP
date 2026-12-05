@@ -74,7 +74,7 @@ function validateTrack(value: unknown): asserts value is TrackMapData {
   if (!record(value) || !text(value.name) || !Array.isArray(value.vertices) || value.vertices.length < 1 || value.vertices.length > 500 || !Array.isArray(value.roads) || value.roads.length > 5000) invalid();
   const ids = new Set<number>(), roads = new Set<string>();
   for (const vertex of value.vertices) {
-    if (!record(vertex) || !Number.isSafeInteger(vertex.id) || !finite(vertex.x) || !finite(vertex.y) || !text(vertex.label) || !['start', 'checkpoint', 'intersection', 'fuel', 'nitro', 'dead-end'].includes(String(vertex.kind)) || ids.has(vertex.id as number)) invalid();
+    if (!record(vertex) || !Number.isSafeInteger(vertex.id) || !finite(vertex.x) || !finite(vertex.y) || !text(vertex.label) || !['start', 'finish', 'checkpoint', 'intersection', 'fuel', 'nitro', 'dead-end'].includes(String(vertex.kind)) || ids.has(vertex.id as number)) invalid();
     ids.add(vertex.id as number);
   }
   for (const road of value.roads) {

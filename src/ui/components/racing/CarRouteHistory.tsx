@@ -1,6 +1,6 @@
 import type { RaceViewState } from '../../adapters/race-view';
 import { formatRaceTime } from '../../adapters/race-view';
-import type { EngineRoadTraversal } from '../../../core/engine/RaceEngine';
+import type { EngineRoadTraversal } from '../../../shared/race-contracts';
 import { mapVertexName } from '../map/map-model';
 
 /** Presents recorded engine movements and plans; never infers or calculates routes. */
@@ -40,11 +40,12 @@ export function CarRouteHistory({ state }: { state: RaceViewState }) {
           </div>;
         }) : null}
         <details className="car-route-details"><summary>Planned routes and blockage details</summary>
-          {car.plannedEdges?.length ? <div className="car-route-row"><strong>Current plan</strong><p className="car-route-path" tabIndex={0}>{path(car.plannedEdges)}</p></div> : null}
+          {car.plannedEdges?.length ? <div className="car-route-row"><strong>Next checkpoint leg</strong><p className="car-route-path" tabIndex={0}>{path(car.plannedEdges)}</p></div> : null}
           {car.routeChanges?.map((change, index) => <div key={index}>
             <p className="small-text">Alternative {index + 1} · Lap {change.lap} · {formatRaceTime(change.time)} · Blocked: {change.blockedEdges.join(', ')}</p>
-            <div className="car-route-row"><strong>Original</strong><p className="car-route-path" tabIndex={0}>{path(change.originalEdges)}</p></div>
-            <div className="car-route-row"><strong>Planned detour</strong><p className="car-route-path" tabIndex={0}>{path(change.alternativeEdges)}</p></div>
+            <div className="car-route-row"><strong>Original</strong><p className="car-route-path" tabIndex={0}>{path(change.originalSection ?? change.originalEdges)}</p></div>
+            <div className="car-route-row"><strong>Planned detour</strong><p className="car-route-path" tabIndex={0}>{path(change.detourEdges ?? change.alternativeEdges)}</p></div>
+            {change.rejoinVertex !== undefined && <p className="small-text">Rejoins at {vertexName(change.rejoinVertex)}.</p>}
           </div>)}
         </details>
       </article>)}

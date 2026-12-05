@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useAsyncValue } from '../../hooks/useAsyncValue';
 import { routePresets } from '../../adapters/preset-view';
 import type { PresetProvider } from '../../adapters/preset-view';
 import type { TrackMapData } from './map-model';
@@ -16,14 +17,14 @@ interface ComparisonProps {
 
 export function PresetComparison({ track, source, target, showLabels, examples, provider }: ComparisonProps) {
   const [showExamples, setShowExamples] = useState(false);
-  const reading = useMemo(() => {
-    if (!provider) return { routes: [], error: null };
-    try {
-      const routes = provider.compare({ source, target, track });
-      validatePresetRoutes(track, source, target, routes);
-      return { routes, error: null };
-    } catch (error) { return { routes: [], error: error instanceof Error ? error.message : 'Route comparison unavailable.' }; }
+  const load = useCallback(async () => {
+    if (!provider) return [];
+    const routes = await provider.compare({ source, target, track });
+    validatePresetRoutes(track, source, target, routes);
+    return routes;
   }, [provider, source, target, track]);
+  const response = useAsyncValue(load);
+  const reading = { routes: response.data ?? [], error: response.error };
 
   return <section className="preset-section" aria-label="Four-preset route comparison">
     <div className="page-heading"><div><p className="eyebrow">ONE TRACK / FOUR PRIORITIES</p><h2>Compare your route presets</h2><p>Same track and endpoints: vertex {source} → vertex {target}.</p></div><span className="tag muted-tag">{provider ? 'Planner output' : 'Planner pending'}</span></div>

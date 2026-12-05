@@ -11,18 +11,18 @@ The layout starts with a single straight road from Start to checkpoint 1, follow
 | South | Checkpoint 5 to checkpoint 6 | Outer main road, balanced street, direct technical road, inner shortcut |
 | West | Checkpoint 8 to checkpoint 9 | Outer main road, balanced street, direct technical road, inner shortcut |
 
-Cars rejoin at mandatory checkpoints and split again in the next district. Short connecting streets carry the other checkpoints, fuel and nitro services. One-way side streets connect main, balanced and technical roads inside each branching district in their authored from-to direction. A one-way service spur ends at a dead end. All roads in every supplied circuit, generated circuit and the driving demo now use directed normal travel; emergency turnback on a previously entered road remains a closure-recovery exception. The map contains 38 vertices and 59 physical edges; there are no overlapping parallel edges between identical endpoints.
+Cars rejoin at mandatory checkpoints and split again in the next district. Short connecting streets carry the other checkpoints, fuel and nitro services. One-way side streets connect main, balanced and technical roads inside each branching district in their authored from-to direction. A one-way service spur ends at a dead end. All roads in every supplied circuit, generated circuit and the driving demo now use directed normal travel; emergency turnback on a previously entered road remains a closure-recovery exception. The map contains 40 vertices and 61 physical edges; there are no overlapping parallel edges between identical endpoints.
 
 Each district has three-edge alternatives with these circuit costs:
 
 | Road | Difficulty | Fuel per edge | Routing base time |
 | --- | --- | --- | --- |
-| Fixed main | 1 | 1 | distance / 65 |
-| Designated shortcut | 2 | 1.5 | distance / 90 |
-| Direct technical | 5 | 0.6 | distance / 30 |
-| Balanced street | 1 | 1 | distance / 70 |
+| Fixed main | 1 | 4 | distance / 65 |
+| Designated shortcut | 2 | 6 | distance / 90 |
+| Direct technical | 5 | 2.4 | distance / 30 |
+| Balanced street | 1 | 4 | distance / 70 |
 
-Connecting side streets have difficulty 3, fuel cost 0.4 and base time distance / 40. Checkpoint connectors, including the shared starting straight, have difficulty 1, fuel cost 0.5 and base time distance / 70. Distances are Euclidean lengths rounded to two decimals; base times are rounded to three decimals. Fuel costs keep every strategy physically feasible over three laps. These are circuit inputs to the existing normalized cost function. No global weights, engine physics, racer speeds or ranking rules change. Routing base time is a cost attribute, not a guarantee of actual finish time.
+Connecting side streets have difficulty 3, fuel cost 1.6 and base time distance / 40. Checkpoint connectors, including the shared starting straight, have difficulty 1, fuel cost 2.0 and base time distance / 70. Distances are Euclidean lengths rounded to two decimals; base times are rounded to three decimals. Fuel costs keep every strategy physically feasible over three laps. These are circuit inputs to the existing normalized cost function. No global weights, engine physics, racer speeds or ranking rules change. Routing base time is a cost attribute, not a guarantee of actual finish time.
 
 With default Balanced settings, A* chooses each district's balanced street. The circuit supplies an explicit vertex `mainRoute` to the fixed-route opponent. The engine validates that this is a legal loop through every checkpoint in order. Shortcut priority chooses the legal shortcut, and distance-only Dijkstra chooses the direct technical road. Existing detour and fuel recovery logic still applies. Other player presets may share an opponent's route, and closures or service selections may change choices. The layout does not force a winner.
 
@@ -35,3 +35,5 @@ With race events enabled, new races receive a random closure seed outside the co
 The core supplies each live barrier's exact road fraction to both the race renderer and overview map. Placement accounts for braking distance and a 32-map-unit centre clearance (capped at 40% of short road lengths). Cars decelerate at 45 units/s^2, or more for a late manual closure, hold still for 0.35 seconds, then turn. Rendering keeps crowded sprites on their own side of the barrier, including their noses; it cannot stagger a car through the barrier.
 
 Below the race event feed, Paths taken by each car uses the full panel width. Each car's travelled route is a single horizontal arrow chain; each blockage alternative has its own horizontal line. Long paths scroll horizontally without wrapping. Lap boundaries, interrupted segments and return arrows remain visible inline. Planned routes and blockage metadata are available in a collapsed details section. Each blockage replan retains the blocked roads, original remaining route and replacement plan; alternatives list only roads actually entered after that replan. Planned and travelled routes are labelled separately. These records survive reopening and the feed's 100-message limit, reset on restart, and are copied in state snapshots so views cannot mutate the simulation. Demo/replay sources without these records show an unavailable message rather than inferred history.
+
+Shared fuel stations 33 and 34 split checkpoint connector roads 1?2 and 7?8 without changing their total costs. A Balanced lap consumes approximately 56 units before nitro. The player can buy fuel at any active station with tank space; the 25% threshold is an opponent strategy only. All algorithms and racing now execute in Python.

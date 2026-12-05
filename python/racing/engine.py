@@ -8,7 +8,7 @@ from copy import deepcopy
 import math
 import re
 
-from .common import validate_integer, validate_number
+from .common import validate_integer, validate_number, FUEL_CAPACITY, REFUEL_LIMIT, REFUEL_SECONDS
 from .graph import Graph
 from .journey import below_threshold, edge_fuel, forecast_fuel, fuel_journey
 from .opponents import DISTANCE_WEIGHTS, Opponents, find_route, race_waypoints
@@ -37,12 +37,14 @@ class RaceEngine:
         )
         self.laps = validate_integer(setup.get("laps", 2), "laps", 1, 3)
         self.initial_fuel = validate_number(
-            setup.get("initialFuel", 100), "initialFuel"
+            setup.get("initialFuel", FUEL_CAPACITY), "initialFuel"
         )
         self.initial_nitro = validate_integer(
             setup.get("initialNitro", 3), "initialNitro", 0, 3
         )
-        if not 0 < self.initial_fuel <= 100:
+        if not isinstance(setup.get("interactiveRefueling", False), bool):
+            raise ValueError("interactiveRefueling must be boolean.")
+        if not 0 < self.initial_fuel <= FUEL_CAPACITY:
             raise ValueError("Starting fuel must be between zero and 100.")
         if "roadblockSeed" in setup:
             validate_integer(setup["roadblockSeed"], "roadblockSeed", 0, 0xFFFFFFFF)
@@ -90,6 +92,8 @@ class RaceEngine:
         self.phase = "ready"
         self.time = -3
         self.accumulator = 0
+        self.pending_refuel = None
+        self.refuel_decided = set()
         self.feed = []
         self.sequence = 0
         self.results = []
@@ -104,6 +108,7 @@ class RaceEngine:
         self.closure_stops = {}
         self.closure_counts = {}
         self.pending_closures = {}
+        self.detour_remaining = {}
         self.random_state = self.setup.get("roadblockSeed", 0)
         self.roadblock_sequence = 0
         self.next_roadblock = (
@@ -154,7 +159,7 @@ class RaceEngine:
             fuel = validate_number(
                 definition.get("fuel", self.initial_fuel), "racer fuel"
             )
-            if racer_id in self.definitions or fuel > 100:
+            if racer_id in self.definitions or fuel > FUEL_CAPACITY:
                 raise ValueError("Duplicate racer ID or invalid fuel.")
             if definition.get("carId") and definition["carId"] not in PROFILES:
                 raise ValueError("Unknown car profile.")
@@ -186,7 +191,7 @@ class RaceEngine:
                 "reverse": False,
                 "speed": 0,
                 "fuel": fuel,
-                "fuelCapacity": 100,
+                "fuelCapacity": FUEL_CAPACITY,
                 "nitro": self.initial_nitro,
                 "nitroCapacity": 3,
                 "nitroUntil": -1,
@@ -224,6 +229,7 @@ class RaceEngine:
         car = next((car for car in self.cars if car["isHuman"]), None)
         if (
             not car
+            or self.pending_refuel is not None
             or self.phase != "running"
             or car["status"] != "racing"
             or car["stoppingUntil"] > self.time
@@ -233,7 +239,6 @@ class RaceEngine:
             return
         car["nitro"] -= 1
         car["nitroUntil"] = self.time + 4
-        self.dirty.add(car["id"])
         self.log(f'{car["name"]}: Nitro engaged!')
 
     def log(self, message):
@@ -248,24 +253,21 @@ class RaceEngine:
         self.feed = self.feed[-100:]
 
     def invalidate_routes(self):
+        # Broadcasts update the map, not the cars' committed plans. Only cars
+        # already waiting for a route need waking when a road/service changes.
         for car in self.cars:
-            self.dirty.add(car["id"])
-            if car["status"] in ("finished", "dnf"):
-                continue
-            remaining = car["routeEdgeIds"][car["routeIndex"] :]
-            blocked = [
-                canonical(edge_id)
-                for edge_id in remaining
-                if self.graph.edges[edge_id]["status"] == "Blocked"
-            ]
-            if blocked:
-                pending = self.pending_closures.get(
-                    car["id"], {"blockedEdges": [], "originalEdges": list(remaining)}
-                )
-                pending["blockedEdges"] = list(
-                    dict.fromkeys(pending["blockedEdges"] + blocked)
-                )
-                self.pending_closures[car["id"]] = pending
+            if car["status"] == "waiting":
+                self.dirty.add(car["id"])
+
+    def encounter_blockage(self, car, edge_id):
+        """Record an actual blocked exit/occupied road, never a distant alert."""
+        pending = self.pending_closures.setdefault(car["id"], {
+            "blockedEdges": [],
+            "originalEdges": list(car["routeEdgeIds"][car["routeIndex"]:]),
+        })
+        edge_id = canonical(edge_id)
+        if edge_id not in pending["blockedEdges"]:
+            pending["blockedEdges"].append(edge_id)
 
     def track_changed(self, edge_id):
         self.invalidate_routes()
@@ -274,7 +276,7 @@ class RaceEngine:
         if self.graph.edges[edge_id]["status"] == "Blocked":
             self.place_roadblock(edge_id)
             self.log(
-                f"Race Control: Road {edge_id} blocked. Cars will reroute or turn back to an available junction."
+                f"Race Control: Road {edge_id} blocked. Cars will respond when they encounter the barrier."
             )
         else:
             self.roadblocks.pop(edge_id, None)
@@ -327,7 +329,8 @@ class RaceEngine:
                 self.graph, definition, current, goal, fuel, self.preset(car)
             )
             next_fuel = (
-                forecast_fuel(self.graph, route["path"], route["edgeIds"], fuel)
+                forecast_fuel(self.graph, route["path"], route["edgeIds"], fuel,
+                              skip_source_refuel=current == car["currentVertex"] and car["id"] in self.refuel_decided)
                 if route
                 else None
             )
@@ -361,7 +364,9 @@ class RaceEngine:
                 return 0.5 if strategy == "shortcut" and edge["isShortcut"] else 1
 
             journey = fuel_journey(
-                self.graph, car["currentVertex"], goals, car["fuel"], preset, preference
+                self.graph, car["currentVertex"], goals, car["fuel"], preset, preference,
+                allow_early_refuel=car["isHuman"] and self.setup.get("interactiveRefueling", False),
+                initial_purchase_used=car["id"] in self.refuel_decided,
             )
 
         car["route"] = journey["path"] if journey else [car["currentVertex"]]
@@ -373,6 +378,16 @@ class RaceEngine:
                 self.graph.edges[item]["status"] == "Blocked"
                 for item in pending["blockedEdges"]
             ):
+                original = pending["originalEdges"]
+                old_positions = {}
+                for index, edge_id in enumerate(original, start=1):
+                    old_positions.setdefault(self.graph.edges[edge_id]["to"], index)
+                new_end, old_end = len(journey["edgeIds"]), len(original)
+                for index, vertex in enumerate(journey["path"][1:], start=1):
+                    if vertex in old_positions:
+                        new_end, old_end = index, old_positions[vertex]
+                        break
+                detour = list(journey["edgeIds"][:new_end])
                 car["routeChanges"].append(
                     {
                         "time": max(0, self.time),
@@ -380,8 +395,12 @@ class RaceEngine:
                         "from": car["currentVertex"],
                         **deepcopy(pending),
                         "alternativeEdges": list(journey["edgeIds"]),
+                        "detourEdges": detour,
+                        "originalSection": list(original[:old_end]),
+                        "rejoinVertex": journey["path"][new_end],
                     }
                 )
+                self.detour_remaining[racer_id] = detour.copy()
                 self.log(f'{car["name"]}: Route recalculated to avoid a blocked road.')
             first = self.graph.edges[journey["edgeIds"][0]]
             car.update(
@@ -409,7 +428,7 @@ class RaceEngine:
         seconds = validate_number(seconds, "seconds")
         if seconds > 600:
             raise ValueError("A race update cannot exceed 600 seconds.")
-        if self.phase in ("ready", "finished"):
+        if self.phase in ("ready", "finished") or self.pending_refuel is not None:
             return
         self.accumulator += seconds
         while self.accumulator + 1e-10 >= FIXED_STEP and self.phase != "finished":
@@ -439,6 +458,10 @@ class RaceEngine:
                 self.time += dt
                 remaining -= dt
                 self.apply_events()
+                if self.pending_refuel is not None:
+                    # Discard buffered wall time so answering never fast-forwards.
+                    self.accumulator = 0
+                    return
             if self.time >= 600:
                 for car in self.cars:
                     if car["status"] not in ("finished", "dnf"):
@@ -461,11 +484,11 @@ class RaceEngine:
             and racer_id not in self.retreating
             and self.graph.edges[car["edgeId"]]["status"] == "Blocked"
         ):
-            if (
-                racer_id in self.closure_stops
-                or self.can_reach_goals(car, self.graph, car["currentVertex"])
-                or self.can_retreat(car, self.graph)
-            ):
+            self.place_roadblock(car["edgeId"])
+            barrier = self.roadblocks[car["edgeId"]]
+            ahead = 1 - barrier if car["reverse"] else barrier
+            if racer_id in self.closure_stops or ahead >= car["progress"] - 1e-9:
+                self.encounter_blockage(car, car["edgeId"])
                 self.stop_before_roadblock(car, dt)
                 return
         self.closure_stops.pop(racer_id, None)
@@ -486,6 +509,8 @@ class RaceEngine:
                 else None
             )
             if edge is None or edge["status"] == "Blocked":
+                if edge is not None:
+                    self.encounter_blockage(car, edge["id"])
                 self.plan_car(car)
                 edge = (
                     self.graph.edges.get(car["routeEdgeIds"][0])
@@ -505,6 +530,7 @@ class RaceEngine:
                 progress=0,
             )
             self.at_vertex.remove(racer_id)
+            self.refuel_decided.discard(racer_id)
             self.record_traversal(car, False)
 
         edge = self.graph.edges[car["edgeId"]]
@@ -605,13 +631,46 @@ class RaceEngine:
             or car["stoppingUntil"] > arrival
             or vertex["type"] != "FuelStation"
             or not vertex.get("active")
-            or not below_threshold(car["fuel"])
         ):
             return False
-        amount = min(40, 100 - car["fuel"])
+        if car["isHuman"] and self.setup.get("interactiveRefueling", False):
+            if car["id"] in self.refuel_decided:
+                return False
+            self.pending_refuel = {
+                "racerId": car["id"],
+                "stationId": car["currentVertex"],
+                "fuel": car["fuel"],
+                "eligible": car["fuel"] < FUEL_CAPACITY - 1e-8,
+                "amount": min(REFUEL_LIMIT, FUEL_CAPACITY - car["fuel"]),
+                "stopSeconds": REFUEL_SECONDS,
+            }
+            return True
+        if not below_threshold(car["fuel"]):
+            return False
+        self.purchase_fuel(car, arrival)
+        return True
+
+    def choose_refuel(self, station_id, refuel):
+        if not isinstance(refuel, bool):
+            raise ValueError("refuel must be boolean.")
+        pending = self.pending_refuel
+        if pending is None or station_id != pending["stationId"]:
+            raise ValueError("No refueling decision is pending at this station.")
+        if refuel and not pending["eligible"]:
+            raise ValueError("The fuel tank is already full.")
+        car = next(car for car in self.cars if car["id"] == pending["racerId"])
+        self.refuel_decided.add(car["id"])
+        self.pending_refuel = None
+        self.accumulator = 0
+        if refuel:
+            self.purchase_fuel(car, self.time)
+        else:
+            self.log(f'{car["name"]}: Skipped refueling at station {station_id}.')
+
+    def purchase_fuel(self, car, arrival):
+        amount = min(REFUEL_LIMIT, FUEL_CAPACITY - car["fuel"])
         car["fuel"] += amount
-        car.update(stoppingUntil=arrival + 2, speed=0, braking=False)
-        self.dirty.add(car["id"])
+        car.update(stoppingUntil=arrival + REFUEL_SECONDS, speed=0, braking=False)
         self.log(f'{car["name"]}: Pit stop refuelling (+{amount:.1f} fuel).')
         return True
 
@@ -627,8 +686,14 @@ class RaceEngine:
             "completed": False,
             "interrupted": False,
         }
-        if not retreat and car["routeChanges"]:
-            traversal["detourIndex"] = len(car["routeChanges"]) - 1
+        remaining = self.detour_remaining.get(car["id"], [])
+        if not retreat and remaining:
+            edge_id = car["edgeId"] + ("~rev" if car["reverse"] else "")
+            if edge_id == remaining[0]:
+                traversal["detourIndex"] = len(car["routeChanges"]) - 1
+                remaining.pop(0)
+            else:
+                self.detour_remaining.pop(car["id"], None)
         car["routeHistory"].append(traversal)
 
     def begin_retreat(self, car):
@@ -855,7 +920,9 @@ class RaceEngine:
             car["fuel"] >= reserve
             and self.can_reach_goals(car, graph, source)
             and fuel_journey(
-                graph, source, self.goals[car["id"]], car["fuel"] - reserve
+                graph, source, self.goals[car["id"]], car["fuel"] - reserve,
+                allow_early_refuel=car["isHuman"] and self.setup.get("interactiveRefueling", False),
+                initial_purchase_used=car["id"] in self.refuel_decided,
             )
             is not None
         )
@@ -912,9 +979,18 @@ class RaceEngine:
         for car in cars:
             car["strategy"] = self.definitions[car["id"]]["strategy"]
             car["preset"] = self.preset(car)
+            # Display the current leg, not the union of roads in every later lap.
+            car["upcomingEdgeIds"] = []
+            if car["status"] not in ("finished", "dnf") and car["id"] not in self.retreating:
+                target = self.checkpoints[car["checkpoint"]] if car["checkpoint"] < len(self.checkpoints) else self.start_id
+                for edge_id in car["routeEdgeIds"][car["routeIndex"]:]:
+                    car["upcomingEdgeIds"].append(edge_id)
+                    if self.graph.edges[edge_id]["to"] == target:
+                        break
         human = next((car for car in cars if car["isHuman"]), None)
         return {
             "phase": self.phase,
+            "pendingRefuel": deepcopy(self.pending_refuel),
             "clock": max(0, self.time),
             "countdown": max(1, math.ceil(-self.time - 1e-8))
             if self.phase == "countdown"

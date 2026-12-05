@@ -50,7 +50,7 @@ class Graph:
             self.adjacency[vertex_id] = []
 
     def _add_edges(self, edges, blocked_ids):
-        for edge in validate_list(edges, "edges", 12000):
+        for edge in validate_list(edges, "edges", 2_000_000):
             self._validate_edge(edge)
             saved_edge = deepcopy(edge)
             edge_id = saved_edge["id"]

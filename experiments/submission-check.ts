@@ -13,6 +13,7 @@ for (const experiment of [1, 2, 3, 4, 5]) {
   try {
     const bundle = parseExperiment(await read(`experiments/results/experiment-${experiment}.json`));
     if (bundle.experiment !== experiment) throw new Error('Mismatched experiment identity.');
+    if (!String(bundle.environment.runtime).startsWith('Python')) missing.push(`Experiment ${experiment} must measure the current Python backend.`);
     if (bundle.checks.some((check) => !check.passed)) missing.push(`Experiment ${experiment} has failed checks.`);
     if (bundle.config.runs < 5 || bundle.config.warmups < 1) missing.push(`Experiment ${experiment} needs at least five measured runs after warm-up.`);
     if (experiment === 2 && bundle.samples.some(row => ['expandedVertices', 'relaxedEdges', 'heapOps', 'scalarCost'].some(key => !Number.isFinite(row.counters[key])))) missing.push('Experiment 2 is missing required search counters.');
@@ -21,7 +22,7 @@ for (const experiment of [1, 2, 3, 4, 5]) {
   } catch { missing.push(`Experiment ${experiment} valid measured results JSON is missing or pending integration.`); continue; }
   for (const suffix of ['raw.csv', 'summary.csv', 'report.md']) if (!(await read(`experiments/results/experiment-${experiment}.${suffix}`))) missing.push(`Experiment ${experiment} ${suffix} is missing.`);
 }
-for (const path of ['src/core/types.ts', 'src/core/config.ts']) if ((await read(path)).includes('export {};')) missing.push(`${path} is still an unfrozen shared placeholder.`);
+for (const path of ['src/core/types.ts', 'python/racing/common.py', 'python/racing/application.py', 'python/racing/engine.py']) if (!(await read(path)).length) missing.push(`Missing shared contract/backend source: ${path}`);
 let circuits: string[] = []; try { circuits = (await readdir(join(root, 'src/data/tracks'))).filter((path) => path.endsWith('.json')); } catch { /* Recorded below. */ }
 if (circuits.length < 3) missing.push('Three production circuit JSON files are not present in src/data/tracks.');
 const report = await read('docs/report/technical-report.pdf');
@@ -29,13 +30,14 @@ if (!report.startsWith('%PDF-') || report.length < 1000) missing.push('Final tec
 try {
   const verification = JSON.parse(await read('experiments/results/verification.json'));
   const checks = JSON.parse(await read('experiments/results/checks.json'));
-  if (!verification.success || verification.numFailedTests !== 0 || verification.numPassedTests < 1 || ['typecheck', 'lint', 'test', 'build'].some(name => checks[name] !== true)) missing.push('Recorded project verification has failed or is incomplete.');
+  const backend = JSON.parse(await read('experiments/results/python-verification.json'));
+  if (!verification.success || verification.numFailedTests !== 0 || verification.numPassedTests < 1 || !backend.success || ['typecheck', 'lint', 'test', 'build', 'python', 'lab-http', 'race-http', 'assets', 'browser'].some(name => checks[name] !== true)) missing.push('Recorded project verification has failed or is incomplete.');
 } catch { missing.push('Recorded project verification JSON and checks.json are required.'); }
 try {
   const metadata = JSON.parse(await read('docs/submission.json'));
   if (!Array.isArray(metadata.registrationNumbers) || metadata.registrationNumbers.length !== 2 || !metadata.registrationNumbers.every((id: unknown) => typeof id === 'string' && /^\d{2}[A-Z]-\d{4}$/.test(id)) || new Set(metadata.registrationNumbers).size !== 2 || typeof metadata.section !== 'string' || !/^[a-zA-Z0-9-]{1,20}$/.test(metadata.section)) missing.push('Both registration numbers and the section must be filled in docs/submission.json.');
-  else console.info(`Required ZIP filename: ${metadata.registrationNumbers.join('_')}_${metadata.section}.zip`);
+  else console.info('Coursework member/section metadata is complete.');
 } catch { missing.push('Submission metadata is missing or invalid.'); }
 if (missing.length) { console.error(`Submission is not ready (${missing.length} outstanding checks):\n${missing.map((item) => `- ${item}`).join('\n')}`); process.exitCode = 1; }
-else console.info('Required-file preflight passed. Still perform joint content review, clean-extraction install/build/run, ZIP integrity and malware checks before submitting.');
+else console.info('Current-repository required-file preflight passed. Joint authorship/viva and delivery checks remain manual; the outdated submission ZIP was excluded.');
 console.info('This is a read-only preflight. It does not build a ZIP, upload coursework or certify algorithm correctness.');

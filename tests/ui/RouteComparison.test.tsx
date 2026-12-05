@@ -7,14 +7,14 @@ import { TrackMap } from '../../src/ui/components/map/TrackMap';
 import { RaceSetup } from '../../src/ui/screens/racing/RaceSetup';
 
 describe('live route comparison', () => {
-  it('selects Route Divide and Balanced by default in Quick Race setup', () => {
+  it('selects Route Divide and Balanced by default in Quick Race setup', async () => {
     render(<RaceSetup mode="quick" provider={productionRaceSetupProvider} showLabels onPrepared={vi.fn()} onExplore={vi.fn()} />);
     expect(screen.getByLabelText('Circuit')).toHaveValue('circuit-route-divide');
     expect(screen.getByLabelText('Route preset')).toHaveValue('balanced');
   });
-  it('exposes engine plans, identifies strategies and switches to the whole circuit', () => {
-    const driver = productionRaceSetupProvider.createRace({ circuitId: 'circuit-grand-prix', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
-    driver.start(); driver.step(6);
+  it('exposes engine plans, identifies strategies and switches to the whole circuit', async () => {
+    const driver = await productionRaceSetupProvider.createRace({ resourcePlanId: 'dp', circuitId: 'circuit-grand-prix', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
+    await driver.start(); await driver.step(6);
     const state = driver.getState();
     expect(state.cars.every(car => car.plannedEdges?.length)).toBe(true);
     render(<RaceScene state={state} playing showLabels={false} onTogglePause={vi.fn()} onNitro={vi.fn()} nitroAvailable onToggleSound={vi.fn()} />);
@@ -32,14 +32,14 @@ describe('live route comparison', () => {
     expect(screen.getByRole('button', { name: 'Circuit view' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Route overlays' })).toHaveAttribute('aria-pressed', 'true');
   });
-  it('keeps the original follow camera and instruments on Route Divide', () => {
-    const driver = productionRaceSetupProvider.createRace({ circuitId: 'circuit-route-divide', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
+  it('keeps the original follow camera and instruments on Route Divide', async () => {
+    const driver = await productionRaceSetupProvider.createRace({ resourcePlanId: 'dp', circuitId: 'circuit-route-divide', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
     render(<RaceScene state={driver.getState()} playing={false} showLabels onTogglePause={vi.fn()} onNitro={vi.fn()} nitroAvailable={false} onToggleSound={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Follow car' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('Driving instruments')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Live route comparison' })).not.toBeInTheDocument();
   });
-  it('fits every vertex of the larger circuit in the setup and explorer preview', () => {
+  it('fits every vertex of the larger circuit in the setup and explorer preview', async () => {
     const track = productionRaceSetupProvider.circuits.find(circuit => circuit.id === 'circuit-route-divide')!.track;
     render(<TrackMap track={track} accessibleName="Route Divide preview" />);
     expect(screen.getByText('CP1', { selector: '.node-watermark' })).toBeInTheDocument();

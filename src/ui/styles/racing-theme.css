@@ -122,3 +122,7 @@ h1, h2, h3 { font-family: var(--heading-font); }
 @media (max-width: 900px) { .hero-panel { gap: 10px; padding: 20px; } .hero-copy { padding: 20px 10px; } .hero-menu { padding: 15px 5px; } .mode-card { padding: 18px; } .mode-card h2 { font-size: 25px; } }
 @media (max-width: 780px) { .hero-panel { grid-template-columns: 1fr; } .hero-copy h1 { font-size: clamp(43px, 9vw, 66px); } .hero-copy { padding: 20px; } .hero-menu { padding: 0 12px 15px; } }
 @media (prefers-reduced-motion: reduce) { .mode-card, .button { transition: none; } }
+
+dialog.refuel-dialog { margin: auto; width: min(560px, calc(100% - 32px)); max-height: calc(100vh - 32px); overflow: auto; color: var(--text, #eeeef2); background: #171923; padding: 28px; }
+dialog.refuel-dialog::backdrop { background: rgb(0 0 0 / 75%); }
+dialog.refuel-dialog p { line-height: 1.6; }

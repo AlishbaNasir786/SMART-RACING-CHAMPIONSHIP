@@ -8,6 +8,7 @@ import sys
 from .api import execute_payload
 from .common import ALGORITHMS, NORMALIZATION, PRESETS
 from .sessions import race_sessions
+from .application import application
 
 
 MAX_BODY_BYTES = 2_000_000
@@ -73,7 +74,8 @@ class Handler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "runtime": "python",
                 "races": True,
-                "schemaVersion": 1,
+                "schemaVersion": 2,
+                "application": True,
                 "algorithms": ALGORITHMS,
                 "normalization": NORMALIZATION,
                 "presets": PRESETS,
@@ -81,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self):
-        if self.path not in ("/run", "/race"):
+        if self.path not in ("/run", "/race", "/app"):
             self.reply_not_found()
             return
 
@@ -100,7 +102,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/race":
                 if not isinstance(request, dict):
                     raise ValueError("Race request must be a JSON object.")
-                result = race_sessions.execute(request)
+                result = application.observe(race_sessions.execute(request))
+            elif self.path == '/app':
+                if not isinstance(request,dict):raise ValueError('Application request must be an object.')
+                result = application.execute(request)
             else:
                 result = execute_payload(request)
 

@@ -135,11 +135,58 @@ def compare_events(left, right):
     return 0
 
 
+class EventQueue:
+    """Shared live/Lab/experiment queue with lazy cancellation.
+
+    Keys are (time, priority, sequence, id, payload). Cancelled entries retain
+    storage until they reach the root; IDs cannot be reused within a queue.
+    """
+    def __init__(self, recorder):
+        self.heap = MinHeap(recorder)
+        self.pending = set()
+        self.cancelled = set()
+        self.used = set()
+
+    def push(self, entry):
+        event_id = entry[3]
+        if event_id in self.used:
+            raise ValueError("Event IDs cannot be reused.")
+        self.used.add(event_id)
+        self.pending.add(event_id)
+        self.heap.push(entry)
+
+    def cancel(self, event_id):
+        if event_id not in self.pending:
+            return False
+        self.pending.remove(event_id)
+        self.cancelled.add(event_id)
+        return True
+
+    def peek(self):
+        while self.heap and self.heap.peek()[3] in self.cancelled:
+            self.cancelled.remove(self.heap.pop()[3])
+        return self.heap.peek()
+
+    def pop(self):
+        if self.peek() is None:
+            return None
+        entry = self.heap.pop()
+        self.pending.remove(entry[3])
+        return entry
+
+    def __bool__(self):
+        return self.peek() is not None
+
+    def __len__(self):
+        return len(self.pending)
+
+
 def event_order(request, recorder):
     events = validate_list(request.get("events", []), "events", 1000)
     used_ids = set()
     cancelled_ids = set()
-    heap = MinHeap(recorder, compare_events)
+    heap = EventQueue(recorder)
+    rows = []
 
     for sequence, event in enumerate(events):
         if not isinstance(event, dict):
@@ -157,25 +204,27 @@ def event_order(request, recorder):
         if not isinstance(cancelled, bool):
             raise ValueError("cancel must be boolean.")
 
-        heap.push(
-            {
+        saved = {
                 "time": event_time,
                 "priority": priority,
                 "sequence": sequence,
                 "id": event_id,
             }
-        )
+        rows.append(dict(saved,status='cancelled' if cancelled else 'pending'))
+        heap.push((event_time, priority, sequence, event_id, saved))
 
         if cancelled:
             cancelled_ids.add(event_id)
+            heap.cancel(event_id)
 
         recorder.record_step(
-            "push", eventId=event_id, time=event_time, priority=priority
+            "push", eventId=event_id, time=event_time, priority=priority,
+            events=[dict(row) for row in rows] if recorder.enabled else [],
         )
 
     fired_events = []
     while heap:
-        event = heap.pop()
+        event = heap.pop()[4]
 
         # Lazy cancellation: discard the event only when it reaches the root.
         if event["id"] in cancelled_ids:
@@ -183,10 +232,12 @@ def event_order(request, recorder):
             continue
 
         fired_events.append(dict(event))
-        recorder.record_step("pop", eventId=event["id"], time=event["time"])
+        next(row for row in rows if row['id']==event['id'])['status']='fired'
+        recorder.record_step("pop", eventId=event["id"], time=event["time"],events=[dict(row) for row in rows] if recorder.enabled else [])
 
     return {
         "order": [event["id"] for event in fired_events],
         "events": fired_events,
         "cancelledEvents": len(cancelled_ids),
+        "records": rows,
     }

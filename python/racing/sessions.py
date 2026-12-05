@@ -51,6 +51,10 @@ class RaceSessions:
                     engine.restart()
                 elif action == "nitro":
                     engine.activate_nitro()
+                elif action == "refuel":
+                    engine.choose_refuel(request["stationId"], request["refuel"])
+                elif action == 'cancel-event':
+                    engine.events.cancel(request['eventId'])
                 elif action == "block":
                     engine.block_edge(request["edgeId"])
                 elif action == "unblock":

@@ -1,3 +1,5 @@
+> Historical implementation/work-allocation record. Runtime and final acceptance were superseded by the Python migration on 5 December 2026; see docs/interfaces/python-migration.md and the current technical-report.pdf.
+
 # Technical report contribution draft
 
 Prepared 17 November 2026. Merge and cross-review with the remaining team sections before producing the final report PDF. This is a contribution draft, not a claim that the three-circuit championship or all required algorithms are complete. The source requirements are [Project.pdf](../../Project.pdf) and [the division](../../DAA%20Project%20division.docx).

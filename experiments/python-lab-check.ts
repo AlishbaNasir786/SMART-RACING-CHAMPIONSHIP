@@ -1,45 +1,10 @@
 /** Run the real Python HTTP service through every Algorithm Workbench adapter. */
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { startPythonTestServer } from '../scripts/python-test-server';
 import { productionLabAlgorithms, productionRaceSetupProvider } from '../src/adapters';
 import { builtinLabAlgorithms } from '../src/ui/adapters/builtin-lab-algorithms';
 import { defaultLabInputs, executeLabAlgorithm } from '../src/ui/adapters/algorithm-lab';
 import { pythonLabAlgorithm } from '../src/ui/adapters/python-lab';
-
-function waitForServer(server: ChildProcessWithoutNullStreams): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let output = '';
-    let diagnostics = '';
-
-    server.stderr.on('data', chunk => {
-      diagnostics += String(chunk);
-    });
-
-    const timeout = setTimeout(() => {
-      reject(new Error(`Python startup timed out. ${diagnostics}`));
-    }, 10000);
-
-    function failed(error: Error) {
-      clearTimeout(timeout);
-      reject(error);
-    }
-
-    server.once('error', failed);
-    server.once('exit', code => {
-      failed(new Error(`Python exited during startup (${code}). ${diagnostics}`));
-    });
-
-    server.stdout.on('data', chunk => {
-      output += String(chunk);
-      const address = output.match(/http:\/\/127\.0\.0\.1:\d+/);
-
-      if (address) {
-        clearTimeout(timeout);
-        resolve(address[0]);
-      }
-    });
-  });
-}
 
 async function checkHttpResponses(baseUrl: string, fetch: typeof globalThis.fetch) {
   const health = await fetch(`${baseUrl}/health`);
@@ -69,29 +34,12 @@ async function checkHttpResponses(baseUrl: string, fetch: typeof globalThis.fetc
   assert.equal(missingPage.status, 404);
 }
 
-async function stopServer(server: ChildProcessWithoutNullStreams) {
-  if (!server.pid || server.exitCode !== null || server.signalCode !== null) {
-    return;
-  }
-
-  await new Promise<void>(resolve => {
-    server.once('close', () => resolve());
-    server.kill();
-  });
-}
-
-const pythonCommand = process.env.PYTHON ?? 'python';
-const server = spawn(
-  pythonCommand,
-  ['-m', 'python.racing', 'serve', '--port', '0'],
-  { windowsHide: true, stdio: 'pipe' },
-);
-server.stdin.end();
+const server = await startPythonTestServer();
 
 const originalFetch = globalThis.fetch;
 
 try {
-  const baseUrl = await waitForServer(server);
+  const baseUrl = server.url;
   await checkHttpResponses(baseUrl, originalFetch);
 
   // Reproduce Vite's proxy without needing a second web server for this check.
@@ -131,5 +79,5 @@ try {
   console.log('All 14 Python algorithms passed the real HTTP service and Lab trace validator.');
 } finally {
   globalThis.fetch = originalFetch;
-  await stopServer(server);
+  server.stop();
 }

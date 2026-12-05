@@ -2,7 +2,7 @@
 
 import math
 
-from .common import Recorder
+from .common import Recorder, FUEL_CAPACITY, REFUEL_LIMIT, OPPONENT_REFUEL_THRESHOLD, REFUEL_SECONDS, FUEL_SCALE
 from .graph import edge_cost
 from .structures import MinHeap
 
@@ -12,19 +12,20 @@ def edge_fuel(edge):
 
 
 def below_threshold(fuel):
-    return fuel < 25 - 1e-8
+    return fuel < OPPONENT_REFUEL_THRESHOLD - 1e-8
 
 
-def forecast_fuel(graph, path, edge_ids, fuel):
+def forecast_fuel(graph, path, edge_ids, fuel, skip_source_refuel=False):
     """Follow the route and buy fuel only at an eligible station visit."""
     for index, vertex_id in enumerate(path):
         vertex = graph.vertices[vertex_id]
         if (
             vertex["type"] == "FuelStation"
             and vertex.get("active")
+            and not (index == 0 and skip_source_refuel)
             and below_threshold(fuel)
         ):
-            fuel += min(40, 100 - fuel)
+            fuel += min(REFUEL_LIMIT, FUEL_CAPACITY - fuel)
 
         if index < len(edge_ids):
             edge = graph.edges.get(edge_ids[index])
@@ -40,7 +41,9 @@ def forecast_fuel(graph, path, edge_ids, fuel):
 
 
 def fuel_journey(
-    graph, source, goals, starting_fuel, preset="Balanced", preference=None
+    graph, source, goals, starting_fuel, preset="Balanced", preference=None,
+    allow_early_refuel=False,
+    initial_purchase_used=False,
 ):
     """Dijkstra on (vertex, next checkpoint, fuel), with a safe cost estimate.
 
@@ -89,7 +92,7 @@ def fuel_journey(
         )
 
     def estimate(state):
-        vertex, next_goal, _fuel = state
+        vertex, next_goal, _fuel, _bought = state
         if next_goal == len(goals):
             return 0
         return bounds[goals[next_goal]].get(vertex, math.inf) + suffix[next_goal]
@@ -97,7 +100,8 @@ def fuel_journey(
     initial = (
         source,
         advance(source, 0),
-        min(1000, max(0, math.floor(starting_fuel * 10 + 1e-8))),
+        min(FUEL_CAPACITY * FUEL_SCALE, max(0, math.floor(starting_fuel * FUEL_SCALE + 1e-8))),
+        initial_purchase_used,
     )
     if not math.isfinite(estimate(initial)):
         return None
@@ -114,7 +118,7 @@ def fuel_journey(
         _priority, _next, _sequence, cost, state = frontier.pop()
         if cost != best_cost[state]:
             continue
-        vertex, next_goal, fuel = state
+        vertex, next_goal, fuel, bought = state
         if next_goal == len(goals):
             terminal = state
             break
@@ -124,18 +128,20 @@ def fuel_journey(
         if (
             station["type"] == "FuelStation"
             and station.get("active")
-            and below_threshold(fuel / 10)
+            and not bought
+            and fuel < FUEL_CAPACITY * FUEL_SCALE
+            and (allow_early_refuel or below_threshold(fuel / FUEL_SCALE))
         ):
-            amount = min(400, 1000 - fuel)
+            amount = min(REFUEL_LIMIT * FUEL_SCALE, FUEL_CAPACITY * FUEL_SCALE - fuel)
             choices.append(
-                ((vertex, next_goal, fuel + amount), 2 / 60, None, amount / 10)
+                ((vertex, next_goal, fuel + amount, True), REFUEL_SECONDS / 60, None, amount / FUEL_SCALE)
             )
 
         for edge in graph.neighbors(vertex):
-            burn = math.ceil(edge_fuel(edge) * 10 - 1e-8)
+            burn = math.ceil(edge_fuel(edge) * FUEL_SCALE - 1e-8)
             if burn <= fuel:
                 neighbor = edge["to"]
-                next_state = (neighbor, advance(neighbor, next_goal), fuel - burn)
+                next_state = (neighbor, advance(neighbor, next_goal), fuel - burn, False)
                 choices.append((next_state, road_costs[edge["id"]], edge["id"], None))
 
         for next_state, increment, edge_id, purchase in choices:
@@ -172,9 +178,12 @@ def fuel_journey(
     actual_fuel = starting_fuel
     for edge_id, purchase in actions:
         if purchase is not None:
-            if not below_threshold(actual_fuel) or actual_fuel + purchase > 100:
+            if not allow_early_refuel and not below_threshold(actual_fuel):
                 return None
-            actual_fuel += purchase
+            # Discrete arrivals round consumption up. The real tank can hold
+            # slightly more fuel, so reconstruct a capacity-safe purchase rather
+            # than rejecting an otherwise valid conservative certificate.
+            actual_fuel += min(purchase, max(0, FUEL_CAPACITY - actual_fuel))
         else:
             edge = graph.edges[edge_id]
             actual_fuel -= edge_fuel(edge)

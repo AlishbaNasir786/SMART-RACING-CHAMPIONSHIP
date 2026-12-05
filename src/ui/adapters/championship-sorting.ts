@@ -1,28 +1,9 @@
-import { mergeSort } from '../../core/algorithms/sorting/mergeSort';
-import { quickSort } from '../../core/algorithms/sorting/quickSort';
-import { heapSort } from '../../core/algorithms/sorting/heapSort';
-import type { ChampionshipEntry } from '../../core/types';
-import type { ChampionshipSortingTrace, RankingMethod, SortingFrame, StandingView } from './championship-view';
-
-/** Capture the same algorithms used for standings; the renderer never sorts. */
-export function championshipSortingTrace(entries: readonly StandingView[], method: RankingMethod): ChampionshipSortingTrace {
-  const metadata = new Map(entries.map(entry => [String(entry.racerId), entry]));
-  const input: ChampionshipEntry[] = entries.map(entry => ({
-    racerId: String(entry.racerId), totalPoints: entry.points, wins: entry.wins,
-    sumOfFinishPositions: entry.sumOfPositions, bestFastestLap: entry.fastestLap,
-  }));
-  const frames: SortingFrame[] = [{ phase: 'Starting order', entries: entries.map(entry => ({ ...entry })), comparisons: 0, activeIds: [] }];
-  const sort = { merge: mergeSort, quick: quickSort, heap: heapSort }[method];
-  const result = sort(input, step => {
-    const previous = frames.at(-1)!.entries;
-    const snapshot = step.entries.map(entry => ({ ...metadata.get(entry.racerId)! }));
-    frames.push({ phase: step.phase, entries: snapshot, comparisons: step.comparisons,
-      activeIds: snapshot.filter((entry, index) => entry.racerId !== previous[index]?.racerId).map(entry => entry.racerId) });
-  });
-  frames.push({ phase: 'Sorting complete', entries: result.sorted.map(entry => ({ ...metadata.get(entry.racerId)! })), comparisons: result.comparisons, activeIds: [] });
-  return { frames, comparisons: result.comparisons };
+import { backendRequest } from '../../adapters/backend';
+import type { ChampionshipSortingTrace, RankingMethod, StandingView } from './championship-view';
+/** Requests recorded Python operations; the frontend never computes a ranking. */
+export function championshipSortingTrace(entries: readonly StandingView[], method: RankingMethod): Promise<ChampionshipSortingTrace> {
+ return backendRequest({ action: 'sorting-trace', method, entries: entries.map(entry => ({racerId: String(entry.racerId), totalPoints: entry.points, wins: entry.wins, sumOfFinishPositions: entry.sumOfPositions, bestFastestLap: entry.fastestLap})), metadata: Object.fromEntries(entries.map(entry => [String(entry.racerId),entry])) });
 }
-
 /** Deliberately unsorted teaching data, separate from the player's season. */
 export const sortingPracticeRacers: readonly StandingView[] = [
   { racerId: 1, name: 'Racer 1', color: '#ef3340', points: 18, wins: 0, sumOfPositions: 5, fastestLap: 48 },

@@ -92,7 +92,7 @@ export function App({ raceDriver, championshipProvider, presetProvider, raceSetu
     if (nextMode === 'championship' && championshipProvider?.complete) championshipProvider.reset?.();
     previewRace?.dispose?.(); setMode(nextMode); setPreviewRace(null); setSetup(undefined); navigate('racing');
   };
-  const startNewChampionship = () => { championshipProvider?.reset?.(); openRace('championship'); };
+  const startNewChampionship = async () => { try { await championshipProvider?.reset?.(); openRace('championship'); } catch (error) { setResultError(error instanceof Error ? error.message : 'Unable to start a new season.'); } };
   const exploreCircuit = (track: TrackMapData) => { setBaseTrack(track); setRoadOverrides({}); navigate('explorer'); };
 
   return <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>

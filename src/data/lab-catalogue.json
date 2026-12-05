@@ -1,0 +1,389 @@
+[
+  {
+    "id": "bfs",
+    "title": "Breadth-first search",
+    "family": "exploration",
+    "usesTrack": true,
+    "description": "Minimum-edge exploration on the current track. Uses the same BFS as Track Explorer.",
+    "fields": [
+      {
+        "id": "source",
+        "label": "Start vertex",
+        "type": "vertex"
+      },
+      {
+        "id": "target",
+        "label": "Destination vertex",
+        "type": "vertex",
+        "vertexDefault": "last-checkpoint"
+      }
+    ],
+    "counterDescriptions": {
+      "expandedVertices": "Vertices expanded.",
+      "visitedVertices": "Vertices discovered.",
+      "examinedEdges": "Adjacency arcs examined; undirected roads contribute two.",
+      "relaxedEdges": "New parent links.",
+      "heapOps": "Zero: BFS/DFS do not use the heap.",
+      "comparisons": "Discovery/color membership checks."
+    }
+  },
+  {
+    "id": "dfs",
+    "title": "Depth-first search",
+    "family": "exploration",
+    "usesTrack": true,
+    "description": "Iterative traversal and reachable-cycle detection on the current track. Uses the same DFS as Track Explorer.",
+    "fields": [
+      {
+        "id": "source",
+        "label": "Start vertex",
+        "type": "vertex"
+      },
+      {
+        "id": "target",
+        "label": "Destination vertex",
+        "type": "vertex",
+        "vertexDefault": "last-checkpoint"
+      }
+    ],
+    "counterDescriptions": {
+      "expandedVertices": "Vertices expanded.",
+      "visitedVertices": "Vertices discovered.",
+      "examinedEdges": "Adjacency arcs examined; undirected roads contribute two.",
+      "relaxedEdges": "New parent links.",
+      "heapOps": "Zero: BFS/DFS do not use the heap.",
+      "comparisons": "Discovery/color membership checks."
+    }
+  },
+  {
+    "id": "min-heap",
+    "title": "Generic min-heap",
+    "family": "structures",
+    "usesTrack": false,
+    "description": "Insert or bottom-up heapify numbers, then drain the production comparator-based heap. Snapshots show array order, not sorted order.",
+    "fields": [
+      {
+        "id": "values",
+        "label": "Values JSON",
+        "type": "json",
+        "defaultValue": "[14, 3, 9, 1, 8, 3, -2]"
+      },
+      {
+        "id": "construction",
+        "label": "Construction",
+        "type": "select",
+        "defaultValue": "insert",
+        "options": [
+          {
+            "value": "insert",
+            "label": "Repeated insertion"
+          },
+          {
+            "value": "heapify",
+            "label": "Bottom-up heapify"
+          }
+        ]
+      }
+    ],
+    "counterDescriptions": {
+      "pushes": "Heap insertions.",
+      "pops": "Heap removals, including cancelled event entries.",
+      "heapOps": "Pushes plus pops.",
+      "comparisons": "Comparator calls.",
+      "swaps": "Heap array swaps."
+    }
+  },
+  {
+    "id": "event-queue",
+    "title": "Event priority queue",
+    "family": "events",
+    "usesTrack": false,
+    "description": "Schedule, lazily cancel and drain the actual EventQueue by timestamp, lower priority number, then insertion sequence.",
+    "fields": [
+      {
+        "id": "events",
+        "label": "Events JSON",
+        "type": "json",
+        "defaultValue": "[{\"id\":\"late\",\"time\":9,\"priority\":1},{\"id\":\"tie-a\",\"time\":2,\"priority\":3},{\"id\":\"priority\",\"time\":2,\"priority\":1},{\"id\":\"tie-b\",\"time\":2,\"priority\":3},{\"id\":\"cancel-me\",\"time\":1,\"priority\":1,\"cancel\":true}]"
+      }
+    ],
+    "counterDescriptions": {
+      "pushes": "Heap insertions.",
+      "pops": "Heap removals, including cancelled event entries.",
+      "heapOps": "Pushes plus pops.",
+      "comparisons": "Comparator calls.",
+      "swaps": "Heap array swaps."
+    }
+  },
+  {
+    "id": "dijkstra",
+    "title": "Dijkstra shortest path",
+    "family": "routing",
+    "description": "Optimal shortest path with non-negative scalar weights. Runs the live production Dijkstra with lazy-deletion heap.",
+    "usesTrack": true,
+    "fields": [
+      {
+        "id": "source",
+        "label": "Start vertex",
+        "type": "vertex",
+        "vertexDefault": "start"
+      },
+      {
+        "id": "target",
+        "label": "Destination vertex",
+        "type": "vertex",
+        "vertexDefault": "last-checkpoint"
+      },
+      {
+        "id": "preset",
+        "label": "Route preset",
+        "type": "select",
+        "defaultValue": "Balanced",
+        "options": [
+          {
+            "value": "Balanced",
+            "label": "Balanced"
+          },
+          {
+            "value": "Speed",
+            "label": "Speed"
+          },
+          {
+            "value": "Economy",
+            "label": "Economy"
+          },
+          {
+            "value": "Safety",
+            "label": "Safety"
+          }
+        ]
+      }
+    ],
+    "counterDescriptions": {
+      "expandedVertices": "Vertices finalized.",
+      "relaxedEdges": "Edge relaxations.",
+      "heapOps": "Heap operations.",
+      "comparisons": "Key comparisons."
+    }
+  },
+  {
+    "id": "astar",
+    "title": "A* heuristic search",
+    "family": "routing",
+    "description": "Admissible Euclidean distance heuristic-guided path search. Guarantees optimal path while pruning search space.",
+    "usesTrack": true,
+    "fields": [
+      {
+        "id": "source",
+        "label": "Start vertex",
+        "type": "vertex",
+        "vertexDefault": "start"
+      },
+      {
+        "id": "target",
+        "label": "Destination vertex",
+        "type": "vertex",
+        "vertexDefault": "last-checkpoint"
+      },
+      {
+        "id": "preset",
+        "label": "Route preset",
+        "type": "select",
+        "defaultValue": "Balanced",
+        "options": [
+          {
+            "value": "Balanced",
+            "label": "Balanced"
+          },
+          {
+            "value": "Speed",
+            "label": "Speed"
+          },
+          {
+            "value": "Economy",
+            "label": "Economy"
+          },
+          {
+            "value": "Safety",
+            "label": "Safety"
+          }
+        ]
+      }
+    ],
+    "counterDescriptions": {
+      "expandedVertices": "Vertices finalized.",
+      "relaxedEdges": "Edge relaxations.",
+      "heapOps": "Heap operations.",
+      "comparisons": "Key comparisons."
+    }
+  },
+  {
+    "id": "knapsack",
+    "title": "0/1 Knapsack DP",
+    "family": "resources",
+    "description": "Optimal discrete resource allocation with table reconstruction. Guaranteed global optimum.",
+    "usesTrack": false,
+    "fields": [
+      {
+        "id": "items",
+        "label": "Items JSON",
+        "type": "json",
+        "defaultValue": "[{\"id\":\"fuel-1\",\"label\":\"Station 1\",\"cost\":20,\"benefit\":45},{\"id\":\"nitro-1\",\"label\":\"Nitro 1\",\"cost\":15,\"benefit\":35},{\"id\":\"shortcut-1\",\"label\":\"Shortcut 1\",\"cost\":30,\"benefit\":70}]"
+      },
+      {
+        "id": "budget",
+        "label": "Budget",
+        "type": "number",
+        "defaultValue": "50",
+        "min": 1,
+        "max": 200
+      }
+    ],
+    "counterDescriptions": {
+      "dpStatesFilled": "DP table cells evaluated.",
+      "itemsConsidered": "Items evaluated."
+    }
+  },
+  {
+    "id": "greedy",
+    "title": "Greedy resource heuristic",
+    "family": "resources",
+    "description": "Fast ratio-sorted heuristic (vi / ci). Fast O(n log n) but may produce suboptimal results on knapsack budgets.",
+    "usesTrack": false,
+    "fields": [
+      {
+        "id": "items",
+        "label": "Items JSON",
+        "type": "json",
+        "defaultValue": "[{\"id\":\"fuel-1\",\"label\":\"Station 1\",\"cost\":20,\"benefit\":45},{\"id\":\"nitro-1\",\"label\":\"Nitro 1\",\"cost\":15,\"benefit\":35},{\"id\":\"shortcut-1\",\"label\":\"Shortcut 1\",\"cost\":30,\"benefit\":70}]"
+      },
+      {
+        "id": "budget",
+        "label": "Budget",
+        "type": "number",
+        "defaultValue": "50",
+        "min": 1,
+        "max": 200
+      }
+    ],
+    "counterDescriptions": {
+      "itemsEvaluated": "Items considered.",
+      "selectedCount": "Items selected."
+    }
+  },
+  {
+    "id": "merge-sort",
+    "title": "Merge Sort ranking",
+    "family": "ranking",
+    "description": "Stable O(n log n) divide-and-conquer sorting with the 5-tier championship comparator.",
+    "usesTrack": false,
+    "fields": [
+      {
+        "id": "values",
+        "label": "Racers JSON",
+        "type": "json",
+        "defaultValue": "[{\"racerId\":\"1\",\"totalPoints\":58,\"wins\":1,\"sumOfFinishPositions\":6,\"bestFastestLap\":45},{\"racerId\":\"2\",\"totalPoints\":61,\"wins\":1,\"sumOfFinishPositions\":5,\"bestFastestLap\":44.2},{\"racerId\":\"3\",\"totalPoints\":52,\"wins\":1,\"sumOfFinishPositions\":8,\"bestFastestLap\":43.8},{\"racerId\":\"4\",\"totalPoints\":39,\"wins\":0,\"sumOfFinishPositions\":11,\"bestFastestLap\":47.6}]"
+      }
+    ],
+    "counterDescriptions": {
+      "comparisons": "Comparator evaluations."
+    }
+  },
+  {
+    "id": "quick-sort",
+    "title": "Quick Sort ranking",
+    "family": "ranking",
+    "description": "In-place 3-way Dutch National Flag partitioning with median-of-three pivot selection.",
+    "usesTrack": false,
+    "fields": [
+      {
+        "id": "values",
+        "label": "Racers JSON",
+        "type": "json",
+        "defaultValue": "[{\"racerId\":\"1\",\"totalPoints\":58,\"wins\":1,\"sumOfFinishPositions\":6,\"bestFastestLap\":45},{\"racerId\":\"2\",\"totalPoints\":61,\"wins\":1,\"sumOfFinishPositions\":5,\"bestFastestLap\":44.2},{\"racerId\":\"3\",\"totalPoints\":52,\"wins\":1,\"sumOfFinishPositions\":8,\"bestFastestLap\":43.8},{\"racerId\":\"4\",\"totalPoints\":39,\"wins\":0,\"sumOfFinishPositions\":11,\"bestFastestLap\":47.6}]"
+      }
+    ],
+    "counterDescriptions": {
+      "comparisons": "Comparator evaluations."
+    }
+  },
+  {
+    "id": "heap-sort",
+    "title": "Heap Sort ranking",
+    "family": "ranking",
+    "description": "In-place O(n log n) sift-down heap sort with zero auxiliary array allocations.",
+    "usesTrack": false,
+    "fields": [
+      {
+        "id": "values",
+        "label": "Racers JSON",
+        "type": "json",
+        "defaultValue": "[{\"racerId\":\"1\",\"totalPoints\":58,\"wins\":1,\"sumOfFinishPositions\":6,\"bestFastestLap\":45},{\"racerId\":\"2\",\"totalPoints\":61,\"wins\":1,\"sumOfFinishPositions\":5,\"bestFastestLap\":44.2},{\"racerId\":\"3\",\"totalPoints\":52,\"wins\":1,\"sumOfFinishPositions\":8,\"bestFastestLap\":43.8},{\"racerId\":\"4\",\"totalPoints\":39,\"wins\":0,\"sumOfFinishPositions\":11,\"bestFastestLap\":47.6}]"
+      }
+    ],
+    "counterDescriptions": {
+      "comparisons": "Comparator evaluations."
+    }
+  },
+  {
+    "id": "top-k",
+    "title": "Heap Top-K analytics",
+    "family": "ranking",
+    "description": "Size-k min-heap live leaderboard analytics. O(n log k) retrieval matching full sort prefix.",
+    "usesTrack": false,
+    "fields": [
+      {
+        "id": "values",
+        "label": "Racers JSON",
+        "type": "json",
+        "defaultValue": "[{\"racerId\":\"1\",\"totalPoints\":58,\"wins\":1,\"sumOfFinishPositions\":6,\"bestFastestLap\":45},{\"racerId\":\"2\",\"totalPoints\":61,\"wins\":1,\"sumOfFinishPositions\":5,\"bestFastestLap\":44.2},{\"racerId\":\"3\",\"totalPoints\":52,\"wins\":1,\"sumOfFinishPositions\":8,\"bestFastestLap\":43.8},{\"racerId\":\"4\",\"totalPoints\":39,\"wins\":0,\"sumOfFinishPositions\":11,\"bestFastestLap\":47.6}]"
+      },
+      {
+        "id": "k",
+        "label": "Top-k count",
+        "type": "number",
+        "defaultValue": "3",
+        "min": 1,
+        "max": 20
+      }
+    ],
+    "counterDescriptions": {
+      "comparisons": "Heap comparisons."
+    }
+  },
+  {
+    "id": "mst",
+    "title": "Prim minimum spanning tree",
+    "family": "generation",
+    "description": "Computes undirected minimum spanning tree backbone guaranteeing road network connectivity.",
+    "usesTrack": true,
+    "fields": [],
+    "counterDescriptions": {
+      "expandedVertices": "Vertices added to tree.",
+      "relaxedEdges": "Candidate edges evaluated.",
+      "heapOps": "Heap operations.",
+      "comparisons": "Edge comparisons."
+    }
+  },
+  {
+    "id": "backtracking",
+    "title": "Backtracking placement",
+    "family": "generation",
+    "description": "Constraint satisfaction placement with pruning for checkpoints, fuel stations, and obstacles.",
+    "usesTrack": true,
+    "fields": [
+      {
+        "id": "minCheckpoints",
+        "label": "Mandatory checkpoints",
+        "type": "number",
+        "defaultValue": "10",
+        "min": 5,
+        "max": 15
+      }
+    ],
+    "counterDescriptions": {
+      "backtracks": "Backtracking steps.",
+      "assignments": "Role assignments attempted."
+    }
+  }
+]

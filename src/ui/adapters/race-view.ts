@@ -1,5 +1,5 @@
 import type { TrackMapData, MapCar } from '../components/map/map-model';
-import type { EngineRoadTraversal, EngineRouteChange } from '../../core/engine/RaceEngine';
+import type { EngineRoadTraversal, EngineRouteChange } from '../../shared/race-contracts';
 
 /** Presentation contracts only. Core game records/configuration remain shared work. */
 export interface RacerView extends MapCar {
@@ -31,6 +31,7 @@ export interface RacerView extends MapCar {
 }
 
 export interface RaceViewState {
+  pendingRefuel?: { stationId: number; fuel: number; eligible: boolean; amount: number; stopSeconds: number } | null;
   phase: 'ready' | 'countdown' | 'running' | 'finished';
   countdown?: number | null;
   clock: number;
@@ -44,12 +45,13 @@ export interface RaceViewState {
 
 export interface RaceDriver {
   kind: 'live' | 'replay' | 'demo';
-  runtime?: 'python' | 'typescript';
+  runtime?: 'python';
   getState(): RaceViewState;
   start(): void | Promise<void>;
   step(seconds: number): void | Promise<void>;
   restart(): void | Promise<void>;
   activateNitro?(): void | Promise<void>;
+  chooseRefuel?(stationId: number, refuel: boolean): void | Promise<void>;
   dispose?(): void;
   /** Replay only: presentation seeking never rewinds a live engine. */
   seek?(seconds: number): void;

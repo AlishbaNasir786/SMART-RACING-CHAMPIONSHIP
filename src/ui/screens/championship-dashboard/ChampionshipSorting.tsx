@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ChampionshipProvider, RankingMethod } from '../../adapters/championship-view';
-import { championshipSortingTrace, sortingPracticeRacers } from '../../adapters/championship-sorting';
 import './championship-sorting.css';
 
 const descriptions: Record<RankingMethod, string> = {
@@ -21,7 +20,7 @@ export function ChampionshipSorting({ source, method, onMethodChange, practice, 
   const reducedMotion = useReducedMotion();
   const reading = useMemo(() => {
     try {
-      const trace = practice ? championshipSortingTrace(sortingPracticeRacers, method) : source.getSortingTrace?.(method);
+      const trace = practice ? source.getPracticeSortingTrace?.(method) : source.getSortingTrace?.(method);
       return { trace, error: trace ? '' : 'Sorting steps are unavailable from this standings provider.' };
     } catch (error) {
       return { trace: undefined, error: error instanceof Error ? error.message : 'Sorting steps are unavailable.' };
@@ -48,7 +47,7 @@ export function ChampionshipSorting({ source, method, onMethodChange, practice, 
       <div className="sorting-methods" role="group" aria-label="Sorting algorithm">{(['merge', 'quick', 'heap'] as const).map(value => <button key={value} className="button secondary" aria-pressed={method === value} onClick={() => onMethodChange(value)}>{names[value]}</button>)}</div>
       <button className="text-button" onClick={() => { setPlaying(false); setIndex(0); onPracticeChange(!practice); }}>{practice ? 'Use season standings' : 'Try practice racers'}</button>
     </div>
-    <p className="sorting-context">{practice ? 'Eight example racers with mixed points and ties. This demonstration does not change your championship.' : 'Actual season totals, starting in racer registration order. New championship results reset this view.'} These are recorded algorithm operations played at a readable speed.</p>
+    <p className="sorting-context">{practice ? 'Eight example racers with mixed points and ties. This demonstration does not change your championship.' : 'Actual season totals. New championship results reset this view.'} Racers start in reverse ranking order, from worst to best, so you can watch them move into place. These are recorded algorithm operations played at a readable speed.</p>
     {!practice && frame?.entries.length !== 0 && frame?.entries.every(entry => entry.points === 0) && <p className="sorting-context">All points are zero so far. Racer ID decides the order. Try practice racers to see more movement.</p>}
     {reading.error ? <p className="sorting-context" role="status">{reading.error}</p> : frame && <>
       <div className="sorting-status" role="status"><strong>{frame.phase}</strong><span>Step {index} / {last}</span><span>{frame.comparisons} comparisons</span></div>

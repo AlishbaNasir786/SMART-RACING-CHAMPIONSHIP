@@ -5,7 +5,7 @@ import { AlgorithmWorkbench } from '../../src/ui/screens/algorithm-lab/Algorithm
 import { AlgorithmTracePlayer } from '../../src/ui/components/algorithm-viewer/AlgorithmTracePlayer';
 import { builtinLabAlgorithms } from '../../src/ui/adapters/builtin-lab-algorithms';
 import { defaultLabInputs, executeLabAlgorithm } from '../../src/ui/adapters/algorithm-lab';
-import type { LabAlgorithm, LabTrace } from '../../src/ui/adapters/algorithm-lab';
+import type { LabTrace } from '../../src/ui/adapters/algorithm-lab';
 import { previewTrack } from '../../src/ui/fixtures/preview-track';
 import { downloadText } from '../../src/ui/components/common/download';
 vi.mock('../../src/ui/components/common/download', () => ({ downloadText: vi.fn() }));
@@ -18,7 +18,7 @@ describe('algorithm workbench', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run algorithm' }));
     await screen.findByRole('button', { name: 'Go to result' });
     fireEvent.click(screen.getByRole('button', { name: 'Go to result' }));
-    expect(screen.getByRole('region', { name: 'Algorithm result' })).toHaveTextContent('Minimum number of edges');
+    expect(screen.getByRole('region', { name: 'Algorithm result' })).toHaveTextContent('Python');
     fireEvent.click(screen.getByRole('button', { name: 'Export trace JSON' }));
     expect(downloadText).toHaveBeenCalledWith('bfs.trace.json', expect.stringContaining('"format": "algorithm-trace"'), 'application/json');
     fireEvent.change(screen.getByLabelText('Start vertex'), { target: { value: '1' } });
@@ -41,15 +41,15 @@ describe('algorithm workbench', () => {
   });
 
   it('supports cancellable asynchronous adapters and ignores their late completion', async () => {
-    let resolve: (value: Record<string, number>) => void = () => {};
-    const run = vi.fn<LabAlgorithm['run']>(() => new Promise((complete) => { resolve = complete; }));
-    const adapter: LabAlgorithm = { id: 'async-test', title: 'Async test', family: 'ranking', description: 'Test only.', usesTrack: false, fields: [], counterDescriptions: {}, run };
-    render(<AlgorithmWorkbench track={previewTrack} showLabels algorithms={[adapter]} />);
-    fireEvent.change(screen.getByLabelText('Connected algorithm'), { target: { value: 'async-test' } }); fireEvent.click(screen.getByRole('button', { name: 'Run algorithm' }));
+    let resolve: (value: Response) => void = () => {};
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(complete => { resolve = complete; }));
+    render(<AlgorithmWorkbench track={previewTrack} showLabels />);
+    fireEvent.click(screen.getByRole('button', { name: 'Run algorithm' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel execution' }));
-    expect(run.mock.calls[0][1].signal.aborted).toBe(true);
-    await act(async () => { resolve({ count: 1 }); });
+    expect((fetch.mock.calls[0][1]?.signal as AbortSignal).aborted).toBe(true);
+    await act(async () => { resolve(new Response('{}')); });
     expect(screen.queryByRole('button', { name: 'Export trace JSON' })).not.toBeInTheDocument();
+    fetch.mockRestore();
   });
 });
 

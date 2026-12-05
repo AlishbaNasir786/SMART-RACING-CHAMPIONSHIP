@@ -1,4 +1,6 @@
-# Technical Report Contribution Draft — Alishba
+> Historical implementation/work-allocation record. Runtime and final acceptance were superseded by the Python migration on 5 December 2026; see docs/interfaces/python-migration.md and the current technical-report.pdf.
+
+# Technical Report Contribution Draft â€” Alishba
 
 Historical draft: 19 November 2026. Superseded by technical-report.pdf and the measured evidence generated on 20 November 2026. Numerical claims below are historical draft claims and must not be used as final results.
 
@@ -39,10 +41,10 @@ Where reference normalization constants are track-independent upper bounds:
 - Effective traversal time: $T_{\text{eff}}(e) = \max(T(e), D(e) / S_{\text{cap}}(e))$ when restricted.
 
 Four preset weight vectors govern strategic optimization:
-1. **Balanced:** $\mathbf{w} = (1.0, 1.0, 1.0, 1.0, 1.0)$ — equal balance across all dimensions.
-2. **Speed:** $\mathbf{w} = (0.5, 3.0, 0.3, 0.5, 0.5)$ — heavily prioritizes minimum traversal time.
-3. **Economy:** $\mathbf{w} = (0.5, 0.5, 3.0, 1.0, 0.5)$ — heavily penalizes fuel consumption.
-4. **Safety:** $\mathbf{w} = (0.5, 0.5, 0.5, 3.0, 3.0)$ — strictly avoids hazardous and high-difficulty segments.
+1. **Balanced:** $\mathbf{w} = (1.0, 1.0, 1.0, 1.0, 1.0)$ â€” equal balance across all dimensions.
+2. **Speed:** $\mathbf{w} = (0.5, 3.0, 0.3, 0.5, 0.5)$ â€” heavily prioritizes minimum traversal time.
+3. **Economy:** $\mathbf{w} = (0.5, 0.5, 3.0, 1.0, 0.5)$ â€” heavily penalizes fuel consumption.
+4. **Safety:** $\mathbf{w} = (0.5, 0.5, 0.5, 3.0, 3.0)$ â€” strictly avoids hazardous and high-difficulty segments.
 
 ### 4.4 Fuel, Nitro, and Pit Stop Dynamics
 - **Fuel Tank:** Initial and maximum capacity $C = 100\text{ units}$. Exhaustion results in immediate DNF unless a refuel station is reached.
@@ -142,7 +144,7 @@ Ties in cumulative season standings are strictly broken using the 5-tier compara
 
 ## 8. Experimental Studies (Experiments 2, 3, and 5)
 
-### 8.1 Experiment 2: Routing Performance — Dijkstra vs. A*
+### 8.1 Experiment 2: Routing Performance â€” Dijkstra vs. A*
 - **Objective:** Quantify runtime and operation count differences between Dijkstra and A* across graph densities and sizes ($V \in [16, 64, 128, 256]$).
 - **Families Evaluated:** `geometric-grid`, `dense-network`, `long-corridor`.
 - **Key Findings:**
@@ -150,12 +152,12 @@ Ties in cumulative season standings are strictly broken using the 5-tier compara
   - A* expanded up to $65\%$ fewer vertices on grid and corridor layouts because the Euclidean heuristic guided the search frontier directly toward the goal.
   - In dense random networks, heuristic pruning efficiency was slightly attenuated but maintained strict optimality.
 
-### 8.2 Experiment 3: Resource Allocation — 0/1 Knapsack DP vs. Greedy
+### 8.2 Experiment 3: Resource Allocation â€” 0/1 Knapsack DP vs. Greedy
 - **Objective:** Measure the optimality gap, DP table state counts, and execution runtimes between DP and the Greedy heuristic ($n \in [10, 20, 50, 100]$, $B = 15n$).
 - **Families Evaluated:** `uncorrelated`, `strongly-correlated`, `counter-example`.
 - **Key Findings:**
   - DP matched brute-force exhaustive search on all small cases ($n \le 10$).
-  - Greedy achieved near-optimal results on uncorrelated distributions ($>96\%$ of DP benefit) but suffered significant suboptimality on adversarial counter-examples ($60\%–65\%$ of DP benefit).
+  - Greedy achieved near-optimal results on uncorrelated distributions ($>96\%$ of DP benefit) but suffered significant suboptimality on adversarial counter-examples ($60\%â€“65\%$ of DP benefit).
   - DP runtime scales pseudo-polynomially with $O(n \cdot B)$, whereas Greedy scales strictly as $O(n \log n)$.
 
 ### 8.3 Experiment 5: Championship Ranking & Top-K Selection

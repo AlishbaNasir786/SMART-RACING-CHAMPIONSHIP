@@ -1,3 +1,5 @@
+> Historical implementation/work-allocation record. Runtime and final acceptance were superseded by the Python migration on 5 December 2026; see docs/interfaces/python-migration.md and the current technical-report.pdf.
+
 # Alishba's Implementation Plan & Master Checklist
 
 Scope: Alishba's responsibilities from `DAA Project division.docx`, `Project.pdf`, and `AGENTS.md`.  
@@ -13,7 +15,7 @@ Status: **100% Implemented & Verified**.
   - [x] Define `VertexType` enum (`'Start' | 'Finish' | 'Checkpoint' | 'Intersection' | 'FuelStation' | 'NitroPickup' | 'DeadEnd'`)
   - [x] Define `Vertex` interface (`id: number`, `x: number`, `y: number`, `type: VertexType`, `checkpointOrder?: number`, `active: boolean`)
   - [x] Define `EdgeStatus` enum (`'Open' | 'Blocked' | 'Restricted'`)
-  - [x] Define `Edge` interface (`id: string`, `from: number`, `to: number`, `distance: number`, `baseTime: number`, `fuelCost: number`, `difficulty: number` [1–5], `status: EdgeStatus`, `isShortcut: boolean`, `directed: boolean`, `speedCap?: number`)
+  - [x] Define `Edge` interface (`id: string`, `from: number`, `to: number`, `distance: number`, `baseTime: number`, `fuelCost: number`, `difficulty: number` [1â€“5], `status: EdgeStatus`, `isShortcut: boolean`, `directed: boolean`, `speedCap?: number`)
   - [x] Define `Racer` interface (`id: string`, `name: string`, `isHuman: boolean`, `strategyType: 'player' | 'main-route' | 'shortcut' | 'shortest-distance'`, `currentVertex: number`, `fuel: number`, `nitroCharges: number`, `lap: number`, `nextCheckpoint: number`, `totalTime: number`, `status: 'racing' | 'finished' | 'dnf'`)
   - [x] Define `RaceResult` interface (`raceId: string`, `racerId: string`, `finishPosition: number`, `finishTime: number | null`, `fastestLap: number | null`, `bonusPoints: number`, `pointsAwarded: number`, `dnfReason?: string`)
   - [x] Define `ChampionshipEntry` interface (`racerId: string`, `totalPoints: number`, `wins: number`, `sumOfFinishPositions: number`, `bestFastestLap: number | null`)
@@ -28,7 +30,7 @@ Status: **100% Implemented & Verified**.
   - [x] Fixed pit stop time penalty (`REFUEL_STOP_SECONDS = 2`) for any positive fuel purchase
   - [x] Nitro configuration: `MAX_NITRO = 3` charges, boost multiplier `1.5x` speed for `4` seconds, fuel consumption `2x` while active
   - [x] Lap configuration: default `2` or `3` laps
-  - [x] Championship points table: `POINTS_TABLE = [0, 25, 18, 15, 12, 10, 8, 6, 4, 2, 1]` for positions 1–10
+  - [x] Championship points table: `POINTS_TABLE = [0, 25, 18, 15, 12, 10, 8, 6, 4, 2, 1]` for positions 1â€“10
   - [x] Normalization reference denominators ($D_{\text{ref}} = 500$, $T_{\text{ref}} = 60$, $F_{\text{ref}} = 20$, $R_{\text{ref}} = 5$) for scalar cost
   - [x] Preset weight definitions for Balanced, Speed, Economy, and Safety
 
@@ -131,7 +133,7 @@ Status: **100% Implemented & Verified**.
   - [x] Size-$k$ min-heap implementation for $O(n \log k)$ top-$k$ extraction
   - [x] Proves top-$k$ output exactly matches the first $k$ entries of full Merge Sort
 - [x] **5.6 Championship System (`src/core/championship/ChampionshipManager.ts`)**
-  - [x] Points allocation table: positions 1–10 receive `[25, 18, 15, 12, 10, 8, 6, 4, 2, 1]` points
+  - [x] Points allocation table: positions 1â€“10 receive `[25, 18, 15, 12, 10, 8, 6, 4, 2, 1]` points
   - [x] Accumulates cumulative season statistics across multi-race calendar
   - [x] Handles DNF racers (0 points, last position, recorded reason)
 
@@ -186,12 +188,12 @@ Status: **100% Implemented & Verified**.
 
 ## Milestone 8: Experiments Assigned to Alishba (`experiments/`)
 
-- [x] **8.1 Experiment 2: Routing Performance — Dijkstra vs. A\* (`experiments/02-routing/`)**
+- [x] **8.1 Experiment 2: Routing Performance â€” Dijkstra vs. A\* (`experiments/02-routing/`)**
   - [x] Script: `experiments/02-routing/run.ts`
   - [x] Datasets: `experiments/02-routing/datasets.ts`
   - [x] Verifies cost equality: $\text{Cost}(\text{Dijkstra}) == \text{Cost}(A^*)$
   - [x] Integrated into master runner `experiments/run.ts`
-- [x] **8.2 Experiment 3: Resource Allocation — DP vs. Greedy (`experiments/03-resources/`)**
+- [x] **8.2 Experiment 3: Resource Allocation â€” DP vs. Greedy (`experiments/03-resources/`)**
   - [x] Script: `experiments/03-resources/run.ts`
   - [x] Datasets: `experiments/03-resources/datasets.ts`
   - [x] Benchmarks against exhaustive search on small cases ($n \le 10$)

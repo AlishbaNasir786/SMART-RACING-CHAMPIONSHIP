@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAsyncValue } from '../../hooks/useAsyncValue';
 import type { RaceDriver } from '../../adapters/race-view';
 import type { RaceSetupProvider, RaceSetupRequest } from '../../adapters/race-setup';
 import { validateCircuitChoices, validatePreparedRace, validateResourceAdvice, validateSetupRequest } from '../../adapters/race-setup';
@@ -32,14 +33,15 @@ export function RaceSetup({ mode, provider, showLabels, onPrepared, onExplore, c
   const config = useMemo(() => circuit ? settings?.id === circuit.id ? settings : { id: circuit.id, laps: circuit.defaultLaps, nitro: circuit.defaultNitro, events: true, preset: circuit.presets?.[0] } : null, [circuit, settings]);
   const request = useMemo<RaceSetupRequest | null>(() => circuit && config ? { circuitId: circuit.id, mode: circuit.kind === 'demo' ? 'quick' : mode, laps: config.laps, initialNitro: config.nitro, eventsEnabled: config.events, preset: config.preset, ...(carId ? { carId } : {}) } : null, [circuit, mode, config, carId]);
   const requestKey = JSON.stringify(request);
-  const advice = useMemo(() => {
-    if (!request || !provider.getRecommendations) return { data: null, error: '' };
-    try { const data = provider.getRecommendations(request); validateResourceAdvice(data); return { data, error: '' }; }
-    catch (failure) { return { data: null, error: failure instanceof Error ? failure.message : 'Resource recommendations are unavailable.' }; }
+  const loadAdvice = useCallback(async () => {
+    if (!request || !provider.getRecommendations) return null;
+    const data = await provider.getRecommendations(request);
+    validateResourceAdvice(data); return data;
   }, [provider, request]);
+  const advice = useAsyncValue(loadAdvice);
   const selectedPlan = selection?.key === requestKey ? advice.data?.plans.find((plan) => plan.id === selection.id && plan.feasible) : undefined;
   const championshipReady = mode !== 'championship' || !provider.championshipComplete && (circuit?.kind === 'demo' || provider.championshipCircuitId === circuit?.id);
-  const canPrepare = Boolean(request && championshipReady && !advice.error && (!advice.data?.required || selectedPlan) && !busy);
+  const canPrepare = Boolean(request && championshipReady && !advice.loading && !advice.error && (!advice.data?.required || selectedPlan) && !busy);
 
   const prepare = async () => {
     if (!request || !circuit || !canPrepare) return;
@@ -61,9 +63,10 @@ export function RaceSetup({ mode, provider, showLabels, onPrepared, onExplore, c
   if (!circuit || !config) return <section className="panel integration-state" role="alert"><h2>Race setup unavailable</h2><p>{catalogue.error}</p></section>;
   const update = (change: Partial<typeof config>) => { setSettings({ ...config, ...change }); setError(''); };
   return <>
-    {mode === 'quick' && provider.generateCircuit && <section className="panel"><div className="panel-heading"><h2>Generate a circuit</h2></div><label htmlFor="generation-seed">Track seed</label><input id="generation-seed" type="number" min="0" max="4294967295" value={generationSeed} onChange={event => setGenerationSeed(event.target.value)} /><button className="button secondary" disabled={busy} onClick={() => {
-      try { if (!generationSeed.trim()) throw new Error('Enter a seed.'); const generated = provider.generateCircuit!(Number(generationSeed)); setCatalogueRevision(value => value + 1); setCircuitId(generated.id); setError(''); }
+    {mode === 'quick' && provider.generateCircuit && <section className="panel"><div className="panel-heading"><h2>Generate a circuit</h2></div><label htmlFor="generation-seed">Track seed</label><input id="generation-seed" type="number" min="0" max="4294967295" value={generationSeed} onChange={event => setGenerationSeed(event.target.value)} /><button className="button secondary" disabled={busy} onClick={async () => {
+      try { setBusy(true); if (!generationSeed.trim()) throw new Error('Enter a seed.'); const generated = await provider.generateCircuit!(Number(generationSeed)); setCatalogueRevision(value => value + 1); setCircuitId(generated.id); setError(''); }
       catch (failure) { setError(failure instanceof Error ? failure.message : 'Generation failed.'); }
+      finally { setBusy(false); }
     }}>Generate circuit</button><p>Use the same seed to reproduce a circuit. Generated circuits can be explored and raced in Quick Race.</p></section>}
     {mode === 'championship' && circuit.kind === 'demo' && <p className="preview-banner">The full championship is awaiting its engine. You can configure a standalone driving demo below.</p>}
     {mode === 'championship' && circuit.kind === 'live' && !championshipReady && <p className="error-banner" role="alert">The championship engine has not supplied its next circuit.</p>}

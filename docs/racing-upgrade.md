@@ -1,3 +1,5 @@
+> Historical implementation/work-allocation record. Runtime and final acceptance were superseded by the Python migration on 5 December 2026; see docs/interfaces/python-migration.md and the current technical-report.pdf.
+
 # Route racing and sound upgrade
 
 Requested 17 November 2026. The selected control style is **route-based automatic racing with player-controlled nitro**, matching the project brief. This update replaces the app's snapshot-only race preview with a continuously simulated driving demo.
@@ -13,7 +15,7 @@ Run `npm run dev`, open **Race**, choose **Start driving demo**, then **Start ra
 | C | Switch follow/circuit cameras |
 | M | Enable/mute sound |
 | Camera car | Follow a chosen racer without changing the human-controlled car |
-| − / 1:1 / + | Adjust/reset camera zoom |
+| âˆ’ / 1:1 / + | Adjust/reset camera zoom |
 | Fullscreen | Expand the racing viewport; native Escape exits |
 | Master volume | Set the recorded multi-car audio mix volume |
 
@@ -32,7 +34,7 @@ Keyboard shortcuts apply when the racing viewport has focus: click/tap the circu
 - A supplied route may include active fuel stations/pickups: the session supports the brief's below-25% stop rule, capped purchases, stop time, nitro capacity and pickup consumption. The default main-loop demonstration route does not detour to the internal service vertices.
 - Running positions are determined from completion time or lap/checkpoint/travel progress with racer-ID ties. No championship points or sorting-family algorithms are implemented by the driving session.
 
-The draft setup in `src/ui/fixtures/driving-demo.ts` explicitly supplies two laps, three starting nitro charges, a four-second 1.5× boost, 2× boost fuel use, fuel capacity 100, difficulty-scaled consumption, acceleration/braking, service/time limits and deterministic event inputs. These are demonstration tunings, not jointly frozen course configuration. The rivals use fixed routes with different deterministic pace values. The three official opponent strategies, route optimization, resource recommendation and real championship progression remain integration work.
+The draft setup in `src/ui/fixtures/driving-demo.ts` explicitly supplies two laps, three starting nitro charges, a four-second 1.5Ã— boost, 2Ã— boost fuel use, fuel capacity 100, difficulty-scaled consumption, acceleration/braking, service/time limits and deterministic event inputs. These are demonstration tunings, not jointly frozen course configuration. The rivals use fixed routes with different deterministic pace values. The three official opponent strategies, route optimization, resource recommendation and real championship progression remain integration work.
 
 The old `recorded-race.ts` is retained as a presentation test fixture; it is no longer the app's driving entry point. Example dashboard data remains an independent, labelled sample season. Driving-demo results are now captured as actual session records with CSV/JSON exports; they are not converted into fabricated championship points. See [Iteration 5](iteration-5-status.md).
 

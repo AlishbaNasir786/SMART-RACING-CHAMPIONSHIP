@@ -1,3 +1,5 @@
+> Historical implementation/work-allocation record. Runtime and final acceptance were superseded by the Python migration on 5 December 2026; see docs/interfaces/python-migration.md and the current technical-report.pdf.
+
 # Jibran's implementation plan
 
 Scope: your responsibilities in `DAA Project division.docx`. This plan starts from the existing scaffold and groups the work into four substantial iterations. Each iteration ends with working, integrated behavior and relevant tests. Dates are targets based on the division's timeline; submission is due 5 December 2026 at 11:59 PM, Asia/Karachi.
@@ -25,9 +27,9 @@ Scope: your responsibilities in `DAA Project division.docx`. This plan starts fr
 - Use seeded/reproducible fixtures and deterministic algorithm ordering. Rendering must not advance the simulation or change algorithm results.
 - The full assignment brief is now available as `Project.pdf`; consult `docs/project-brief-review.md` for the detailed requirements. Use it to finalize the six event types and jointly agree on records/constants before freezing them.
 
-## Iteration 1 — Shared foundation, application shell and reusable heap
+## Iteration 1 â€” Shared foundation, application shell and reusable heap
 
-**Target: 17–19 November. Outcome: a navigable app and a tested heap that Alishba can immediately reuse.**
+**Target: 17â€“19 November. Outcome: a navigable app and a tested heap that Alishba can immediately reuse.**
 
 ### Work
 
@@ -48,9 +50,9 @@ Scope: your responsibilities in `DAA Project division.docx`. This plan starts fr
 
 **Completion demo:** navigate between all five screen shells, inspect the sample graph, and run the heap tests. Alishba can import the heap without importing any UI code.
 
-## Iteration 2 — Exploration, event processing and the interactive Algorithm Lab
+## Iteration 2 â€” Exploration, event processing and the interactive Algorithm Lab
 
-**Target: 20–24 November. Outcome: a working Explorer and Lab backed by your real algorithms, plus an event system ready for the race loop.**
+**Target: 20â€“24 November. Outcome: a working Explorer and Lab backed by your real algorithms, plus an event system ready for the race loop.**
 
 ### Work
 
@@ -73,9 +75,9 @@ Scope: your responsibilities in `DAA Project division.docx`. This plan starts fr
 
 **Completion demo:** explore a graph, replay BFS/DFS and an available routing algorithm, then run a deterministic event scenario demonstrating tie ordering, cancellation and overlapping expiry behavior.
 
-## Iteration 3 — Playable race flow, championship dashboard and preset comparison
+## Iteration 3 â€” Playable race flow, championship dashboard and preset comparison
 
-**Target: 25–29 November. Outcome: all five screens work with the real engine and championship data.**
+**Target: 25â€“29 November. Outcome: all five screens work with the real engine and championship data.**
 
 ### Work
 
@@ -92,7 +94,7 @@ Scope: your responsibilities in `DAA Project division.docx`. This plan starts fr
 ### Coordination and verification
 
 - Depend on Alishba for the real race loop, deterministic opponents, three circuits, route updates, resource recommendations and standings/top-k APIs.
-- Review one full game flow together: menu → Explorer → race → results → Dashboard → next race/restart.
+- Review one full game flow together: menu â†’ Explorer â†’ race â†’ results â†’ Dashboard â†’ next race/restart.
 - Exercise road closure and rerouting, fuel/nitro changes, ordered checkpoints, multiple laps and DNF through the real engine. Verify the UI accurately displays those outcomes.
 - Check live top-k against full ranking output through Alishba's shared APIs, including tie cases.
 - Use the circuit where presets choose different routes to demonstrate Challenge 2. Handle coincident routes clearly on other circuits.
@@ -100,9 +102,9 @@ Scope: your responsibilities in `DAA Project division.docx`. This plan starts fr
 
 **Completion demo:** finish a real race, view the resulting championship standings, change top-k, and compare the four presets on the same track. All five screens use agreed production interfaces.
 
-## Iteration 4 — Experiments, final validation, report and submission package
+## Iteration 4 â€” Experiments, final validation, report and submission package
 
-**Target: 30 November–4 December. Outcome: reproducible evidence, finished report contributions and a checked submission ZIP.**
+**Target: 30 Novemberâ€“4 December. Outcome: reproducible evidence, finished report contributions and a checked submission ZIP.**
 
 ### Work
 
@@ -112,7 +114,7 @@ Scope: your responsibilities in `DAA Project division.docx`. This plan starts fr
 4. Build shared CSV/JSON export helpers in `src/shared/` and experiment charts in `src/ui/components/charts/`. Agree on a results format with Alishba so her experiments 2, 3 and 5 can reuse the charts and exports. Keep generated outputs in `experiments/results/`.
 5. Complete your report contributions: Introduction, GUI/game-flow architecture, pseudocode/complexity, integration, tests and experiments for BFS/DFS/event queue, and Challenge 2. Include screenshots, measured charts, limitations, references and any required AI/library acknowledgements.
 6. Cross-review Alishba's sections and explain both members' modules in a mock viva on **3 December**. Verify every report claim against actual implementation or recorded experiment results.
-7. Run the final acceptance flow and fix defects on **3–4 December**. Remove the empty-suite allowance once real tests exist so missing test discovery cannot silently pass.
+7. Run the final acceptance flow and fix defects on **3â€“4 December**. Remove the empty-suite allowance once real tests exist so missing test discovery cannot silently pass.
 8. On **4 December**, prepare and inspect the ZIP: required source, lockfile, report PDF, assets, setup/run instructions, reproducible experiment inputs, result files and raw measurements are present. Explicitly include `experiments/results/` even though generated outputs are gitignored. Exclude `node_modules`, caches and unnecessary build artifacts. Check for missing files, corruption, malware and submission errors. Verify installation/build and the executable application from a clean extracted copy. Check the required filename `24I-XXXX_24I-YYYY_Section.zip` using the actual two members' registration numbers and section.
 9. Submit on Google Classroom as the designated submitting member after the team checks the final package. Treat **5 December** as buffer only.
 

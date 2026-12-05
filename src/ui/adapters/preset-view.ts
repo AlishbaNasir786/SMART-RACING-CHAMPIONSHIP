@@ -16,5 +16,5 @@ export interface PresetRouteView {
 }
 export interface PresetProvider {
   /** Adapter calls the real planner; values must use the same optimized cost. */
-  compare(request: { source: number; target: number; track: TrackMapData }): readonly PresetRouteView[];
+  compare(request: { source: number; target: number; track: TrackMapData }): readonly PresetRouteView[] | Promise<readonly PresetRouteView[]>;
 }

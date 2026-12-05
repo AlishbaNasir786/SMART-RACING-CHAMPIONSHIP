@@ -1,0 +1,5772 @@
+{
+  "circuits": [
+    {
+      "id": "circuit-grand-prix",
+      "title": "Grand Prix Circuit",
+      "description": "High-speed championship circuit. Parallel alternatives between each checkpoint pair are calibrated so Balanced, Speed, Economy, Safety and Distance-only presets each choose a distinct road.",
+      "kind": "live",
+      "track": {
+        "name": "Grand Prix Circuit",
+        "vertices": [
+          {
+            "id": 0,
+            "x": 200,
+            "y": 600,
+            "kind": "start",
+            "label": "Start / finish",
+            "coreType": "Start",
+            "active": true
+          },
+          {
+            "id": 1,
+            "x": 350,
+            "y": 600,
+            "kind": "checkpoint",
+            "label": "Checkpoint 01",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 1
+          },
+          {
+            "id": 2,
+            "x": 550,
+            "y": 600,
+            "kind": "checkpoint",
+            "label": "Checkpoint 02",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 2
+          },
+          {
+            "id": 3,
+            "x": 750,
+            "y": 550,
+            "kind": "checkpoint",
+            "label": "Checkpoint 03",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 3
+          },
+          {
+            "id": 4,
+            "x": 900,
+            "y": 450,
+            "kind": "checkpoint",
+            "label": "Checkpoint 04",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 4
+          },
+          {
+            "id": 5,
+            "x": 850,
+            "y": 280,
+            "kind": "checkpoint",
+            "label": "Checkpoint 05",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 5
+          },
+          {
+            "id": 6,
+            "x": 700,
+            "y": 200,
+            "kind": "checkpoint",
+            "label": "Checkpoint 06",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 6
+          },
+          {
+            "id": 7,
+            "x": 500,
+            "y": 180,
+            "kind": "checkpoint",
+            "label": "Checkpoint 07",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 7
+          },
+          {
+            "id": 8,
+            "x": 300,
+            "y": 200,
+            "kind": "checkpoint",
+            "label": "Checkpoint 08",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 8
+          },
+          {
+            "id": 9,
+            "x": 150,
+            "y": 320,
+            "kind": "checkpoint",
+            "label": "Checkpoint 09",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 9
+          },
+          {
+            "id": 10,
+            "x": 120,
+            "y": 480,
+            "kind": "checkpoint",
+            "label": "Checkpoint 10",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 10
+          },
+          {
+            "id": 11,
+            "x": 450,
+            "y": 640,
+            "kind": "fuel",
+            "label": "FuelStation (V11)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 12,
+            "x": 800,
+            "y": 380,
+            "kind": "nitro",
+            "label": "NitroPickup (V12)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 13,
+            "x": 400,
+            "y": 140,
+            "kind": "fuel",
+            "label": "FuelStation (V13)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 14,
+            "x": 100,
+            "y": 400,
+            "kind": "nitro",
+            "label": "NitroPickup (V14)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 15,
+            "x": 620,
+            "y": 700,
+            "kind": "dead-end",
+            "label": "DeadEnd (V15)",
+            "coreType": "DeadEnd",
+            "active": true
+          }
+        ],
+        "roads": [
+          {
+            "id": "gp-0-1",
+            "from": 0,
+            "to": 1,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-1-2",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 200,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-1-2-fast",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 250,
+              "baseTime": 1,
+              "fuelCost": 15,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-1-2-short",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120,
+              "baseTime": 15,
+              "fuelCost": 15,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "gp-1-2-eco",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 460,
+              "baseTime": 12,
+              "fuelCost": 1,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-2-3",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 206,
+              "baseTime": 7,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "gp-2-3-fast",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 260,
+              "baseTime": 1,
+              "fuelCost": 16,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-2-3-short",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 110,
+              "baseTime": 16,
+              "fuelCost": 16,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "gp-3-4",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 180,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "gp-3-4-safe",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 400,
+              "baseTime": 35,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-3-4-short",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 100,
+              "baseTime": 18,
+              "fuelCost": 18,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "gp-4-5",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 177,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "gp-4-5-fast",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 240,
+              "baseTime": 1,
+              "fuelCost": 15,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-5-6",
+            "from": 5,
+            "to": 6,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 170,
+              "baseTime": 5,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-6-7",
+            "from": 6,
+            "to": 7,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 201,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-7-8",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 201,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "gp-7-8-safe",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 410,
+              "baseTime": 36,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-7-8-short",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 105,
+              "baseTime": 18,
+              "fuelCost": 18,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "gp-7-8-eco",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 460,
+              "baseTime": 13,
+              "fuelCost": 1,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-8-9",
+            "from": 8,
+            "to": 9,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 192,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "gp-9-10",
+            "from": 9,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 163,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-10-0",
+            "from": 10,
+            "to": 0,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 144,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-sc-1",
+            "from": 3,
+            "to": 6,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 353,
+              "baseTime": 7,
+              "fuelCost": 8,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "gp-sc-2",
+            "from": 7,
+            "to": 10,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 484,
+              "baseTime": 9,
+              "fuelCost": 11,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "gp-1-11",
+            "from": 1,
+            "to": 11,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 107,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-11-2",
+            "from": 11,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 107,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-4-12",
+            "from": 4,
+            "to": 12,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 122,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "gp-12-5",
+            "from": 12,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 111,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "gp-7-13",
+            "from": 7,
+            "to": 13,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 107,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-13-8",
+            "from": 13,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 116,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-9-14",
+            "from": 9,
+            "to": 14,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 94,
+              "baseTime": 3,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-14-10",
+            "from": 14,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 82,
+              "baseTime": 3,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "gp-2-15",
+            "from": 2,
+            "to": 15,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 122,
+              "baseTime": 6,
+              "fuelCost": 4,
+              "difficulty": 3
+            }
+          }
+        ]
+      },
+      "lapOptions": [
+        2,
+        3
+      ],
+      "defaultLaps": 2,
+      "initialFuel": 100,
+      "nitroCapacity": 3,
+      "defaultNitro": 3,
+      "presets": [
+        "balanced",
+        "speed",
+        "economy",
+        "safety"
+      ],
+      "eventsConfigurable": true
+    },
+    {
+      "id": "circuit-desert-canyon",
+      "title": "Desert Canyon Circuit",
+      "description": "Rugged canyon terrain. Parallel alternatives are calibrated so Speed, Distance, Economy, and Safety presets each choose distinct canyon paths.",
+      "kind": "live",
+      "track": {
+        "name": "Desert Canyon Circuit",
+        "vertices": [
+          {
+            "id": 0,
+            "x": 150,
+            "y": 700,
+            "kind": "start",
+            "label": "Start / finish",
+            "coreType": "Start",
+            "active": true
+          },
+          {
+            "id": 1,
+            "x": 300,
+            "y": 680,
+            "kind": "checkpoint",
+            "label": "Checkpoint 01",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 1
+          },
+          {
+            "id": 2,
+            "x": 480,
+            "y": 620,
+            "kind": "checkpoint",
+            "label": "Checkpoint 02",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 2
+          },
+          {
+            "id": 3,
+            "x": 650,
+            "y": 550,
+            "kind": "checkpoint",
+            "label": "Checkpoint 03",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 3
+          },
+          {
+            "id": 4,
+            "x": 820,
+            "y": 520,
+            "kind": "checkpoint",
+            "label": "Checkpoint 04",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 4
+          },
+          {
+            "id": 5,
+            "x": 900,
+            "y": 380,
+            "kind": "checkpoint",
+            "label": "Checkpoint 05",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 5
+          },
+          {
+            "id": 6,
+            "x": 780,
+            "y": 250,
+            "kind": "checkpoint",
+            "label": "Checkpoint 06",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 6
+          },
+          {
+            "id": 7,
+            "x": 580,
+            "y": 200,
+            "kind": "checkpoint",
+            "label": "Checkpoint 07",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 7
+          },
+          {
+            "id": 8,
+            "x": 380,
+            "y": 220,
+            "kind": "checkpoint",
+            "label": "Checkpoint 08",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 8
+          },
+          {
+            "id": 9,
+            "x": 220,
+            "y": 350,
+            "kind": "checkpoint",
+            "label": "Checkpoint 09",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 9
+          },
+          {
+            "id": 10,
+            "x": 140,
+            "y": 520,
+            "kind": "checkpoint",
+            "label": "Checkpoint 10",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 10
+          },
+          {
+            "id": 11,
+            "x": 520,
+            "y": 720,
+            "kind": "fuel",
+            "label": "FuelStation (V11)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 12,
+            "x": 860,
+            "y": 450,
+            "kind": "nitro",
+            "label": "NitroPickup (V12)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 13,
+            "x": 480,
+            "y": 140,
+            "kind": "fuel",
+            "label": "FuelStation (V13)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 14,
+            "x": 160,
+            "y": 420,
+            "kind": "nitro",
+            "label": "NitroPickup (V14)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 15,
+            "x": 750,
+            "y": 680,
+            "kind": "dead-end",
+            "label": "DeadEnd (V15)",
+            "coreType": "DeadEnd",
+            "active": true
+          },
+          {
+            "id": 16,
+            "x": 920,
+            "y": 180,
+            "kind": "dead-end",
+            "label": "DeadEnd (V16)",
+            "coreType": "DeadEnd",
+            "active": true
+          }
+        ],
+        "roads": [
+          {
+            "id": "dc-0-1",
+            "from": 0,
+            "to": 1,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 151,
+              "baseTime": 6,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-1-2",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 189,
+              "baseTime": 8,
+              "fuelCost": 8,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-1-2-fast",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 250,
+              "baseTime": 1,
+              "fuelCost": 16,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-1-2-short",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 110,
+              "baseTime": 16,
+              "fuelCost": 16,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "dc-1-2-eco",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 460,
+              "baseTime": 13,
+              "fuelCost": 1,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-2-3",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 183,
+              "baseTime": 8,
+              "fuelCost": 8,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "dc-2-3-safe",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 400,
+              "baseTime": 36,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-2-3-short",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 100,
+              "baseTime": 18,
+              "fuelCost": 18,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "dc-3-4",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 172,
+              "baseTime": 7,
+              "fuelCost": 7,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-3-4-fast",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 240,
+              "baseTime": 1,
+              "fuelCost": 16,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-4-5",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 161,
+              "baseTime": 7,
+              "fuelCost": 7,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "dc-4-5-safe",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 390,
+              "baseTime": 35,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-4-5-short",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 100,
+              "baseTime": 18,
+              "fuelCost": 18,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "dc-5-6",
+            "from": 5,
+            "to": 6,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 176,
+              "baseTime": 7,
+              "fuelCost": 7,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-6-7",
+            "from": 6,
+            "to": 7,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 206,
+              "baseTime": 9,
+              "fuelCost": 9,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "dc-6-7-fast",
+            "from": 6,
+            "to": 7,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 260,
+              "baseTime": 1,
+              "fuelCost": 16,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-6-7-safe",
+            "from": 6,
+            "to": 7,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 410,
+              "baseTime": 36,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-7-8",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 200,
+              "baseTime": 8,
+              "fuelCost": 8,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-7-8-short",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 110,
+              "baseTime": 16,
+              "fuelCost": 16,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "dc-7-8-eco",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 460,
+              "baseTime": 13,
+              "fuelCost": 1,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "dc-8-9",
+            "from": 8,
+            "to": 9,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 206,
+              "baseTime": 8,
+              "fuelCost": 8,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-9-10",
+            "from": 9,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 187,
+              "baseTime": 8,
+              "fuelCost": 7,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-10-0",
+            "from": 10,
+            "to": 0,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 180,
+              "baseTime": 7,
+              "fuelCost": 7,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-sc-1",
+            "from": 2,
+            "to": 6,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 476,
+              "baseTime": 10,
+              "fuelCost": 14,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "dc-sc-2",
+            "from": 6,
+            "to": 9,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 568,
+              "baseTime": 12,
+              "fuelCost": 16,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "dc-1-11",
+            "from": 1,
+            "to": 11,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 223,
+              "baseTime": 7,
+              "fuelCost": 5,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-11-2",
+            "from": 11,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 107,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-4-12",
+            "from": 4,
+            "to": 12,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 80,
+              "baseTime": 3,
+              "fuelCost": 3,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-12-5",
+            "from": 12,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 80,
+              "baseTime": 3,
+              "fuelCost": 3,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "dc-7-13",
+            "from": 7,
+            "to": 13,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 116,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-13-8",
+            "from": 13,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 128,
+              "baseTime": 5,
+              "fuelCost": 3,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-9-14",
+            "from": 9,
+            "to": 14,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 92,
+              "baseTime": 3,
+              "fuelCost": 2,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-14-10",
+            "from": 14,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 101,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "dc-3-15",
+            "from": 3,
+            "to": 15,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 164,
+              "baseTime": 8,
+              "fuelCost": 7,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "dc-6-16",
+            "from": 6,
+            "to": 16,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 156,
+              "baseTime": 8,
+              "fuelCost": 7,
+              "difficulty": 4
+            }
+          }
+        ]
+      },
+      "lapOptions": [
+        2,
+        3
+      ],
+      "defaultLaps": 2,
+      "initialFuel": 100,
+      "nitroCapacity": 3,
+      "defaultNitro": 3,
+      "presets": [
+        "balanced",
+        "speed",
+        "economy",
+        "safety"
+      ],
+      "eventsConfigurable": true
+    },
+    {
+      "id": "circuit-city-grid",
+      "title": "City Grid Circuit",
+      "description": "Urban grid with parallel avenues. Alternatives are calibrated so Balanced, Speed, Economy, Safety and Distance-only each pick a visibly distinct path through the city.",
+      "kind": "live",
+      "track": {
+        "name": "City Grid Circuit",
+        "vertices": [
+          {
+            "id": 0,
+            "x": 100,
+            "y": 500,
+            "kind": "start",
+            "label": "Start / finish",
+            "coreType": "Start",
+            "active": true
+          },
+          {
+            "id": 1,
+            "x": 250,
+            "y": 500,
+            "kind": "checkpoint",
+            "label": "Checkpoint 01",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 1
+          },
+          {
+            "id": 2,
+            "x": 400,
+            "y": 500,
+            "kind": "checkpoint",
+            "label": "Checkpoint 02",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 2
+          },
+          {
+            "id": 3,
+            "x": 550,
+            "y": 500,
+            "kind": "checkpoint",
+            "label": "Checkpoint 03",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 3
+          },
+          {
+            "id": 4,
+            "x": 700,
+            "y": 500,
+            "kind": "checkpoint",
+            "label": "Checkpoint 04",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 4
+          },
+          {
+            "id": 5,
+            "x": 850,
+            "y": 400,
+            "kind": "checkpoint",
+            "label": "Checkpoint 05",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 5
+          },
+          {
+            "id": 6,
+            "x": 850,
+            "y": 250,
+            "kind": "checkpoint",
+            "label": "Checkpoint 06",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 6
+          },
+          {
+            "id": 7,
+            "x": 700,
+            "y": 150,
+            "kind": "checkpoint",
+            "label": "Checkpoint 07",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 7
+          },
+          {
+            "id": 8,
+            "x": 550,
+            "y": 150,
+            "kind": "checkpoint",
+            "label": "Checkpoint 08",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 8
+          },
+          {
+            "id": 9,
+            "x": 350,
+            "y": 150,
+            "kind": "checkpoint",
+            "label": "Checkpoint 09",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 9
+          },
+          {
+            "id": 10,
+            "x": 150,
+            "y": 300,
+            "kind": "checkpoint",
+            "label": "Checkpoint 10",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 10
+          },
+          {
+            "id": 11,
+            "x": 300,
+            "y": 620,
+            "kind": "fuel",
+            "label": "FuelStation (V11)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 12,
+            "x": 650,
+            "y": 620,
+            "kind": "nitro",
+            "label": "NitroPickup (V12)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 13,
+            "x": 650,
+            "y": 50,
+            "kind": "fuel",
+            "label": "FuelStation (V13)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 14,
+            "x": 250,
+            "y": 80,
+            "kind": "nitro",
+            "label": "NitroPickup (V14)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 15,
+            "x": 550,
+            "y": 650,
+            "kind": "dead-end",
+            "label": "DeadEnd (V15)",
+            "coreType": "DeadEnd",
+            "active": true
+          },
+          {
+            "id": 16,
+            "x": 400,
+            "y": 350,
+            "kind": "intersection",
+            "label": "Intersection (V16)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 17,
+            "x": 700,
+            "y": 350,
+            "kind": "intersection",
+            "label": "Intersection (V17)",
+            "coreType": "Intersection",
+            "active": true
+          }
+        ],
+        "roads": [
+          {
+            "id": "cg-0-1",
+            "from": 0,
+            "to": 1,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-1-2",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "cg-1-2-fast",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 220,
+              "baseTime": 1,
+              "fuelCost": 15,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-1-2-short",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90,
+              "baseTime": 15,
+              "fuelCost": 15,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "cg-1-2-eco",
+            "from": 1,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 440,
+              "baseTime": 12,
+              "fuelCost": 1,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-2-3",
+            "from": 2,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "cg-3-4",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "cg-3-4-safe",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 390,
+              "baseTime": 35,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-3-4-short",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90,
+              "baseTime": 18,
+              "fuelCost": 18,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "cg-4-5",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 180,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "cg-4-5-fast",
+            "from": 4,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 240,
+              "baseTime": 1,
+              "fuelCost": 15,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-5-6",
+            "from": 5,
+            "to": 6,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-6-7",
+            "from": 6,
+            "to": 7,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 180,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "cg-7-8",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 5,
+              "fuelCost": 4,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "cg-7-8-safe",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 400,
+              "baseTime": 36,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-7-8-short",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90,
+              "baseTime": 18,
+              "fuelCost": 18,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "cg-7-8-eco",
+            "from": 7,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 440,
+              "baseTime": 13,
+              "fuelCost": 1,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-8-9",
+            "from": 8,
+            "to": 9,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 200,
+              "baseTime": 6,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-9-10",
+            "from": 9,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 250,
+              "baseTime": 8,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "cg-10-0",
+            "from": 10,
+            "to": 0,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 206,
+              "baseTime": 7,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-sc-1",
+            "from": 2,
+            "to": 16,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 3,
+              "fuelCost": 6,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "cg-sc-1b",
+            "from": 16,
+            "to": 4,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 335,
+              "baseTime": 6,
+              "fuelCost": 8,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "cg-sc-2",
+            "from": 7,
+            "to": 17,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 200,
+              "baseTime": 4,
+              "fuelCost": 7,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "cg-sc-2b",
+            "from": 17,
+            "to": 9,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 403,
+              "baseTime": 7,
+              "fuelCost": 9,
+              "difficulty": 4
+            }
+          },
+          {
+            "id": "cg-1-11",
+            "from": 1,
+            "to": 11,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 130,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-11-2",
+            "from": 11,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 156,
+              "baseTime": 5,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-3-12",
+            "from": 3,
+            "to": 12,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 156,
+              "baseTime": 5,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-12-4",
+            "from": 12,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 130,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-7-13",
+            "from": 7,
+            "to": 13,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 111,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-13-8",
+            "from": 13,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 141,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-9-14",
+            "from": 9,
+            "to": 14,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 122,
+              "baseTime": 4,
+              "fuelCost": 3,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-14-10",
+            "from": 14,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 241,
+              "baseTime": 7,
+              "fuelCost": 5,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "cg-3-15",
+            "from": 3,
+            "to": 15,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150,
+              "baseTime": 7,
+              "fuelCost": 5,
+              "difficulty": 3
+            }
+          }
+        ]
+      },
+      "lapOptions": [
+        2,
+        3
+      ],
+      "defaultLaps": 2,
+      "initialFuel": 100,
+      "nitroCapacity": 3,
+      "defaultNitro": 3,
+      "presets": [
+        "balanced",
+        "speed",
+        "economy",
+        "safety"
+      ],
+      "eventsConfigurable": true
+    },
+    {
+      "id": "circuit-route-divide",
+      "title": "Route Divide",
+      "description": "A connected city map with a straight starting road followed by three branching districts. East, South and West each offer a fixed main road, a balanced street, a short technical road and a designated shortcut. Cars reunite at ordered checkpoints and split again at the next district.",
+      "kind": "live",
+      "track": {
+        "name": "Route Divide",
+        "vertices": [
+          {
+            "id": 0,
+            "x": 90,
+            "y": 300,
+            "kind": "start",
+            "label": "Start / finish",
+            "coreType": "Start",
+            "active": true
+          },
+          {
+            "id": 1,
+            "x": 700,
+            "y": 300,
+            "kind": "checkpoint",
+            "label": "Checkpoint 01",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 1
+          },
+          {
+            "id": 2,
+            "x": 950,
+            "y": 300,
+            "kind": "checkpoint",
+            "label": "Checkpoint 02",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 2
+          },
+          {
+            "id": 3,
+            "x": 950,
+            "y": 1000,
+            "kind": "checkpoint",
+            "label": "Checkpoint 03",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 3
+          },
+          {
+            "id": 4,
+            "x": 900,
+            "y": 1150,
+            "kind": "checkpoint",
+            "label": "Checkpoint 04",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 4
+          },
+          {
+            "id": 5,
+            "x": 700,
+            "y": 1150,
+            "kind": "checkpoint",
+            "label": "Checkpoint 05",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 5
+          },
+          {
+            "id": 6,
+            "x": 100,
+            "y": 1150,
+            "kind": "checkpoint",
+            "label": "Checkpoint 06",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 6
+          },
+          {
+            "id": 7,
+            "x": -100,
+            "y": 1050,
+            "kind": "checkpoint",
+            "label": "Checkpoint 07",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 7
+          },
+          {
+            "id": 8,
+            "x": -200,
+            "y": 900,
+            "kind": "checkpoint",
+            "label": "Checkpoint 08",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 8
+          },
+          {
+            "id": 9,
+            "x": -200,
+            "y": 300,
+            "kind": "checkpoint",
+            "label": "Checkpoint 09",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 9
+          },
+          {
+            "id": 10,
+            "x": -120,
+            "y": 120,
+            "kind": "checkpoint",
+            "label": "Checkpoint 10",
+            "coreType": "Checkpoint",
+            "active": true,
+            "checkpointOrder": 10
+          },
+          {
+            "id": 30,
+            "x": 800,
+            "y": 1150,
+            "kind": "fuel",
+            "label": "FuelStation (V30)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 31,
+            "x": 0,
+            "y": 1100,
+            "kind": "nitro",
+            "label": "NitroPickup (V31)",
+            "coreType": "NitroPickup",
+            "active": true
+          },
+          {
+            "id": 32,
+            "x": 960,
+            "y": 1270,
+            "kind": "dead-end",
+            "label": "DeadEnd (V32)",
+            "coreType": "DeadEnd",
+            "active": true
+          },
+          {
+            "id": 100,
+            "x": 1160.0,
+            "y": 475.0,
+            "kind": "intersection",
+            "label": "Intersection (V100)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 101,
+            "x": 1160.0,
+            "y": 825.0,
+            "kind": "intersection",
+            "label": "Intersection (V101)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 102,
+            "x": 800.0,
+            "y": 475.0,
+            "kind": "intersection",
+            "label": "Intersection (V102)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 103,
+            "x": 800.0,
+            "y": 825.0,
+            "kind": "intersection",
+            "label": "Intersection (V103)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 104,
+            "x": 950.0,
+            "y": 475.0,
+            "kind": "intersection",
+            "label": "Intersection (V104)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 105,
+            "x": 950.0,
+            "y": 825.0,
+            "kind": "intersection",
+            "label": "Intersection (V105)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 106,
+            "x": 1040.0,
+            "y": 475.0,
+            "kind": "intersection",
+            "label": "Intersection (V106)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 107,
+            "x": 1040.0,
+            "y": 825.0,
+            "kind": "intersection",
+            "label": "Intersection (V107)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 120,
+            "x": 550.0,
+            "y": 1360.0,
+            "kind": "intersection",
+            "label": "Intersection (V120)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 121,
+            "x": 250.0,
+            "y": 1360.0,
+            "kind": "intersection",
+            "label": "Intersection (V121)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 122,
+            "x": 550.0,
+            "y": 1000.0,
+            "kind": "intersection",
+            "label": "Intersection (V122)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 123,
+            "x": 250.0,
+            "y": 1000.0,
+            "kind": "intersection",
+            "label": "Intersection (V123)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 124,
+            "x": 550.0,
+            "y": 1150.0,
+            "kind": "intersection",
+            "label": "Intersection (V124)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 125,
+            "x": 250.0,
+            "y": 1150.0,
+            "kind": "intersection",
+            "label": "Intersection (V125)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 126,
+            "x": 550.0,
+            "y": 1240.0,
+            "kind": "intersection",
+            "label": "Intersection (V126)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 127,
+            "x": 250.0,
+            "y": 1240.0,
+            "kind": "intersection",
+            "label": "Intersection (V127)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 140,
+            "x": -410.0,
+            "y": 750.0,
+            "kind": "intersection",
+            "label": "Intersection (V140)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 141,
+            "x": -410.0,
+            "y": 450.0,
+            "kind": "intersection",
+            "label": "Intersection (V141)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 142,
+            "x": -50.0,
+            "y": 750.0,
+            "kind": "intersection",
+            "label": "Intersection (V142)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 143,
+            "x": -50.0,
+            "y": 450.0,
+            "kind": "intersection",
+            "label": "Intersection (V143)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 144,
+            "x": -200.0,
+            "y": 750.0,
+            "kind": "intersection",
+            "label": "Intersection (V144)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 145,
+            "x": -200.0,
+            "y": 450.0,
+            "kind": "intersection",
+            "label": "Intersection (V145)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 146,
+            "x": -290.0,
+            "y": 750.0,
+            "kind": "intersection",
+            "label": "Intersection (V146)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 147,
+            "x": -290.0,
+            "y": 450.0,
+            "kind": "intersection",
+            "label": "Intersection (V147)",
+            "coreType": "Intersection",
+            "active": true
+          },
+          {
+            "id": 33,
+            "x": 825.0,
+            "y": 300.0,
+            "kind": "fuel",
+            "label": "FuelStation (V33)",
+            "coreType": "FuelStation",
+            "active": true
+          },
+          {
+            "id": 34,
+            "x": -150.0,
+            "y": 975.0,
+            "kind": "fuel",
+            "label": "FuelStation (V34)",
+            "coreType": "FuelStation",
+            "active": true
+          }
+        ],
+        "roads": [
+          {
+            "id": "rd-start-straight",
+            "from": 0,
+            "to": 1,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 610,
+              "baseTime": 8.714,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-east-main-0",
+            "from": 2,
+            "to": 100,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 273.36,
+              "baseTime": 4.206,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-east-main-1",
+            "from": 100,
+            "to": 101,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 350.0,
+              "baseTime": 5.385,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-east-main-2",
+            "from": 101,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 273.36,
+              "baseTime": 4.206,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-east-shortcut-0",
+            "from": 2,
+            "to": 102,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 230.49,
+              "baseTime": 2.561,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-east-shortcut-1",
+            "from": 102,
+            "to": 103,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 350.0,
+              "baseTime": 3.889,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-east-shortcut-2",
+            "from": 103,
+            "to": 3,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 230.49,
+              "baseTime": 2.561,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-east-distance-0",
+            "from": 2,
+            "to": 104,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 175.0,
+              "baseTime": 5.833,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-east-distance-1",
+            "from": 104,
+            "to": 105,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 350.0,
+              "baseTime": 11.667,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-east-distance-2",
+            "from": 105,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 175.0,
+              "baseTime": 5.833,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-east-balanced-0",
+            "from": 2,
+            "to": 106,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 196.79,
+              "baseTime": 2.811,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-east-balanced-1",
+            "from": 106,
+            "to": 107,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 350.0,
+              "baseTime": 5.0,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-east-balanced-2",
+            "from": 107,
+            "to": 3,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 196.79,
+              "baseTime": 2.811,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-street-100-106",
+            "from": 100,
+            "to": 106,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120.0,
+              "baseTime": 3.0,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-106-104",
+            "from": 106,
+            "to": 104,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.0,
+              "baseTime": 2.25,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-101-107",
+            "from": 101,
+            "to": 107,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120.0,
+              "baseTime": 3.0,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-107-105",
+            "from": 107,
+            "to": 105,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.0,
+              "baseTime": 2.25,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-south-main-0",
+            "from": 5,
+            "to": 120,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 258.07,
+              "baseTime": 3.97,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-south-main-1",
+            "from": 120,
+            "to": 121,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 4.615,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-south-main-2",
+            "from": 121,
+            "to": 6,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 258.07,
+              "baseTime": 3.97,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-south-shortcut-0",
+            "from": 5,
+            "to": 122,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 212.13,
+              "baseTime": 2.357,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-south-shortcut-1",
+            "from": 122,
+            "to": 123,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 3.333,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-south-shortcut-2",
+            "from": 123,
+            "to": 6,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 212.13,
+              "baseTime": 2.357,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-south-distance-0",
+            "from": 5,
+            "to": 124,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150.0,
+              "baseTime": 5.0,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-south-distance-1",
+            "from": 124,
+            "to": 125,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 10.0,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-south-distance-2",
+            "from": 125,
+            "to": 6,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150.0,
+              "baseTime": 5.0,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-south-balanced-0",
+            "from": 5,
+            "to": 126,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 174.93,
+              "baseTime": 2.499,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-south-balanced-1",
+            "from": 126,
+            "to": 127,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 4.286,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-south-balanced-2",
+            "from": 127,
+            "to": 6,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 174.93,
+              "baseTime": 2.499,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-street-120-126",
+            "from": 120,
+            "to": 126,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120.0,
+              "baseTime": 3.0,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-126-124",
+            "from": 126,
+            "to": 124,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.0,
+              "baseTime": 2.25,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-121-127",
+            "from": 121,
+            "to": 127,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120.0,
+              "baseTime": 3.0,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-127-125",
+            "from": 127,
+            "to": 125,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.0,
+              "baseTime": 2.25,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-west-main-0",
+            "from": 8,
+            "to": 140,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 258.07,
+              "baseTime": 3.97,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-west-main-1",
+            "from": 140,
+            "to": 141,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 4.615,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-west-main-2",
+            "from": 141,
+            "to": 9,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 258.07,
+              "baseTime": 3.97,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-west-shortcut-0",
+            "from": 8,
+            "to": 142,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 212.13,
+              "baseTime": 2.357,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-west-shortcut-1",
+            "from": 142,
+            "to": 143,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 3.333,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-west-shortcut-2",
+            "from": 143,
+            "to": 9,
+            "status": "open",
+            "shortcut": true,
+            "directed": true,
+            "routing": {
+              "distance": 212.13,
+              "baseTime": 2.357,
+              "fuelCost": 6,
+              "difficulty": 2
+            }
+          },
+          {
+            "id": "rd-west-distance-0",
+            "from": 8,
+            "to": 144,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150.0,
+              "baseTime": 5.0,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-west-distance-1",
+            "from": 144,
+            "to": 145,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 10.0,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-west-distance-2",
+            "from": 145,
+            "to": 9,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 150.0,
+              "baseTime": 5.0,
+              "fuelCost": 2.4,
+              "difficulty": 5
+            }
+          },
+          {
+            "id": "rd-west-balanced-0",
+            "from": 8,
+            "to": 146,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 174.93,
+              "baseTime": 2.499,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-west-balanced-1",
+            "from": 146,
+            "to": 147,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 300.0,
+              "baseTime": 4.286,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-west-balanced-2",
+            "from": 147,
+            "to": 9,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 174.93,
+              "baseTime": 2.499,
+              "fuelCost": 4,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-street-140-146",
+            "from": 140,
+            "to": 146,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120.0,
+              "baseTime": 3.0,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-146-144",
+            "from": 146,
+            "to": 144,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.0,
+              "baseTime": 2.25,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-141-147",
+            "from": 141,
+            "to": 147,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 120.0,
+              "baseTime": 3.0,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-street-147-145",
+            "from": 147,
+            "to": 145,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.0,
+              "baseTime": 2.25,
+              "fuelCost": 1.6,
+              "difficulty": 3
+            }
+          },
+          {
+            "id": "rd-loop-1-2",
+            "from": 1,
+            "to": 33,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 125.0,
+              "baseTime": 1.7855,
+              "fuelCost": 1.0,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-1-2-exit",
+            "from": 33,
+            "to": 2,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 125.0,
+              "baseTime": 1.7855,
+              "fuelCost": 1.0,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-3-4",
+            "from": 3,
+            "to": 4,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 158.11,
+              "baseTime": 2.259,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-4-30",
+            "from": 4,
+            "to": 30,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 100.0,
+              "baseTime": 1.429,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-30-5",
+            "from": 30,
+            "to": 5,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 100.0,
+              "baseTime": 1.429,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-6-31",
+            "from": 6,
+            "to": 31,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 111.8,
+              "baseTime": 1.597,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-31-7",
+            "from": 31,
+            "to": 7,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 111.8,
+              "baseTime": 1.597,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-7-8",
+            "from": 7,
+            "to": 34,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.14,
+              "baseTime": 1.2875,
+              "fuelCost": 1.0,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-7-8-exit",
+            "from": 34,
+            "to": 8,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 90.14,
+              "baseTime": 1.2875,
+              "fuelCost": 1.0,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-9-10",
+            "from": 9,
+            "to": 10,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 196.98,
+              "baseTime": 2.814,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-loop-10-0",
+            "from": 10,
+            "to": 0,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 276.59,
+              "baseTime": 3.951,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          },
+          {
+            "id": "rd-service-spur",
+            "from": 4,
+            "to": 32,
+            "status": "open",
+            "shortcut": false,
+            "directed": true,
+            "routing": {
+              "distance": 134.16,
+              "baseTime": 1.917,
+              "fuelCost": 2,
+              "difficulty": 1
+            }
+          }
+        ]
+      },
+      "lapOptions": [
+        2,
+        3
+      ],
+      "defaultLaps": 2,
+      "initialFuel": 100,
+      "nitroCapacity": 3,
+      "defaultNitro": 3,
+      "presets": [
+        "balanced",
+        "speed",
+        "economy",
+        "safety"
+      ],
+      "eventsConfigurable": true
+    }
+  ],
+  "championship": {
+    "complete": false,
+    "nextCircuitId": "circuit-grand-prix",
+    "races": [],
+    "rankings": {
+      "merge": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 2,
+          "name": "Main Apex",
+          "color": "#ff8700",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 3,
+          "name": "Shortcut Phantom",
+          "color": "#51d8ef",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 4,
+          "name": "Metric Shadow",
+          "color": "#9067ee",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ],
+      "quick": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 2,
+          "name": "Main Apex",
+          "color": "#ff8700",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 3,
+          "name": "Shortcut Phantom",
+          "color": "#51d8ef",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 4,
+          "name": "Metric Shadow",
+          "color": "#9067ee",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ],
+      "heap": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 2,
+          "name": "Main Apex",
+          "color": "#ff8700",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 3,
+          "name": "Shortcut Phantom",
+          "color": "#51d8ef",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 4,
+          "name": "Metric Shadow",
+          "color": "#9067ee",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ]
+    },
+    "topK": {
+      "0": [],
+      "1": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ],
+      "2": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 2,
+          "name": "Main Apex",
+          "color": "#ff8700",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ],
+      "3": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 2,
+          "name": "Main Apex",
+          "color": "#ff8700",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 3,
+          "name": "Shortcut Phantom",
+          "color": "#51d8ef",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ],
+      "4": [
+        {
+          "racerId": 1,
+          "name": "You",
+          "color": "#ef3340",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 2,
+          "name": "Main Apex",
+          "color": "#ff8700",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 3,
+          "name": "Shortcut Phantom",
+          "color": "#51d8ef",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        },
+        {
+          "racerId": 4,
+          "name": "Metric Shadow",
+          "color": "#9067ee",
+          "points": 0,
+          "wins": 0,
+          "sumOfPositions": 0,
+          "fastestLap": null
+        }
+      ]
+    },
+    "pointsHistory": [],
+    "traces": {
+      "merge": {
+        "frames": [
+          {
+            "phase": "Starting order",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 0,
+            "activeIds": []
+          },
+          {
+            "phase": "Merging sorted groups",
+            "entries": [
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 2,
+            "activeIds": [
+              3,
+              4,
+              1,
+              2
+            ]
+          },
+          {
+            "phase": "Merging sorted groups",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 4,
+            "activeIds": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "phase": "Sorting complete",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 4,
+            "activeIds": []
+          }
+        ],
+        "comparisons": 4
+      },
+      "quick": {
+        "frames": [
+          {
+            "phase": "Starting order",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 0,
+            "activeIds": []
+          },
+          {
+            "phase": "Partitioning around pivot",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 4,
+            "activeIds": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "phase": "Partitioning around pivot",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 6,
+            "activeIds": []
+          },
+          {
+            "phase": "Sorting complete",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 6,
+            "activeIds": []
+          }
+        ],
+        "comparisons": 6
+      },
+      "heap": {
+        "frames": [
+          {
+            "phase": "Starting order",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 0,
+            "activeIds": []
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 5,
+            "activeIds": [
+              3,
+              1,
+              4
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 6,
+            "activeIds": [
+              2,
+              3
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 6,
+            "activeIds": [
+              1,
+              2
+            ]
+          },
+          {
+            "phase": "Sorting complete",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "You",
+                "color": "#ef3340",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 2,
+                "name": "Main Apex",
+                "color": "#ff8700",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Shortcut Phantom",
+                "color": "#51d8ef",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Metric Shadow",
+                "color": "#9067ee",
+                "points": 0,
+                "wins": 0,
+                "sumOfPositions": 0,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 6,
+            "activeIds": []
+          }
+        ],
+        "comparisons": 6
+      }
+    },
+    "practiceTraces": {
+      "merge": {
+        "frames": [
+          {
+            "phase": "Starting order",
+            "entries": [
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              }
+            ],
+            "comparisons": 0,
+            "activeIds": []
+          },
+          {
+            "phase": "Merging sorted groups",
+            "entries": [
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              }
+            ],
+            "comparisons": 4,
+            "activeIds": [
+              3,
+              8,
+              1,
+              6,
+              7,
+              5,
+              4,
+              2
+            ]
+          },
+          {
+            "phase": "Merging sorted groups",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              }
+            ],
+            "comparisons": 8,
+            "activeIds": [
+              1,
+              6,
+              3,
+              8,
+              4,
+              2,
+              7,
+              5
+            ]
+          },
+          {
+            "phase": "Merging sorted groups",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 12,
+            "activeIds": [
+              4,
+              2,
+              7,
+              5,
+              1,
+              6,
+              3,
+              8
+            ]
+          },
+          {
+            "phase": "Sorting complete",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 12,
+            "activeIds": []
+          }
+        ],
+        "comparisons": 12
+      },
+      "quick": {
+        "frames": [
+          {
+            "phase": "Starting order",
+            "entries": [
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              }
+            ],
+            "comparisons": 0,
+            "activeIds": []
+          },
+          {
+            "phase": "Partitioning around pivot",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 8,
+            "activeIds": [
+              4,
+              2,
+              7,
+              5,
+              1,
+              6,
+              3,
+              8
+            ]
+          },
+          {
+            "phase": "Partitioning around pivot",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 11,
+            "activeIds": []
+          },
+          {
+            "phase": "Partitioning around pivot",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 15,
+            "activeIds": [
+              5,
+              7
+            ]
+          },
+          {
+            "phase": "Partitioning around pivot",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 17,
+            "activeIds": [
+              7,
+              5
+            ]
+          },
+          {
+            "phase": "Sorting complete",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 17,
+            "activeIds": []
+          }
+        ],
+        "comparisons": 17
+      },
+      "heap": {
+        "frames": [
+          {
+            "phase": "Starting order",
+            "entries": [
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              }
+            ],
+            "comparisons": 0,
+            "activeIds": []
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 11,
+            "activeIds": [
+              3,
+              1,
+              4,
+              8
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 14,
+            "activeIds": [
+              6,
+              7,
+              2,
+              3
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 18,
+            "activeIds": [
+              1,
+              5,
+              2,
+              6
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 21,
+            "activeIds": [
+              5,
+              2,
+              1
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 23,
+            "activeIds": [
+              7,
+              4,
+              5
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 24,
+            "activeIds": [
+              2,
+              4,
+              7
+            ]
+          },
+          {
+            "phase": "Extracting heap root",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 24,
+            "activeIds": [
+              4,
+              2
+            ]
+          },
+          {
+            "phase": "Sorting complete",
+            "entries": [
+              {
+                "racerId": 4,
+                "name": "Racer 4",
+                "color": "#9067ee",
+                "points": 40,
+                "wins": 2,
+                "sumOfPositions": 3,
+                "fastestLap": 46
+              },
+              {
+                "racerId": 2,
+                "name": "Racer 2",
+                "color": "#ff8700",
+                "points": 40,
+                "wins": 1,
+                "sumOfPositions": 4,
+                "fastestLap": 45
+              },
+              {
+                "racerId": 7,
+                "name": "Racer 7",
+                "color": "#ff72b6",
+                "points": 33,
+                "wins": 1,
+                "sumOfPositions": 5,
+                "fastestLap": 44
+              },
+              {
+                "racerId": 5,
+                "name": "Racer 5",
+                "color": "#efb52f",
+                "points": 25,
+                "wins": 1,
+                "sumOfPositions": 6,
+                "fastestLap": 47
+              },
+              {
+                "racerId": 1,
+                "name": "Racer 1",
+                "color": "#ef3340",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 6,
+                "name": "Racer 6",
+                "color": "#56cb8d",
+                "points": 18,
+                "wins": 0,
+                "sumOfPositions": 5,
+                "fastestLap": 48
+              },
+              {
+                "racerId": 3,
+                "name": "Racer 3",
+                "color": "#51d8ef",
+                "points": 12,
+                "wins": 0,
+                "sumOfPositions": 8,
+                "fastestLap": 50
+              },
+              {
+                "racerId": 8,
+                "name": "Racer 8",
+                "color": "#7896c8",
+                "points": 8,
+                "wins": 0,
+                "sumOfPositions": 9,
+                "fastestLap": null
+              }
+            ],
+            "comparisons": 24,
+            "activeIds": []
+          }
+        ],
+        "comparisons": 24
+      }
+    }
+  },
+  "presets": {
+    "Balanced": {
+      "distance": 1,
+      "time": 1,
+      "fuel": 1,
+      "difficulty": 1,
+      "obstacle": 1
+    },
+    "Speed": {
+      "distance": 0.5,
+      "time": 3,
+      "fuel": 0.3,
+      "difficulty": 0.5,
+      "obstacle": 0.5
+    },
+    "Economy": {
+      "distance": 0.5,
+      "time": 0.5,
+      "fuel": 3,
+      "difficulty": 1,
+      "obstacle": 0.5
+    },
+    "Safety": {
+      "distance": 0.5,
+      "time": 0.5,
+      "fuel": 0.5,
+      "difficulty": 3,
+      "obstacle": 3
+    }
+  },
+  "normalization": {
+    "distance": 500,
+    "time": 60,
+    "fuel": 20,
+    "difficulty": 5
+  }
+}

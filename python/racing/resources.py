@@ -1,6 +1,7 @@
 """Choose resources with exact 0/1 knapsack DP or a ratio-greedy baseline."""
 
 from .common import (
+    Recorder, FUEL_CAPACITY, FUEL_SCALE, REFUEL_LIMIT, REFUEL_SECONDS,
     compare_values,
     validate_integer,
     validate_list,
@@ -10,6 +11,42 @@ from .ranking import merge_sort
 
 
 MAX_TABLE_CELLS = 2_000_000
+
+
+def refueling_dp(leg_costs, starting_fuel, recorder=None):
+    """Optional fixed-route DP in tenths; no purchase at start/destination.
+
+    dp[station,fuel] is minimum stop time on arrival. Each transition buys
+    0..min(400,1000-fuel), consumes the next leg, and reconstructs purchases.
+    All listed intermediate stops must be available stations. Player purchases
+    have no 25% trigger. O(m*C*maxBuy) time and O(m*C) reconstruction storage.
+    """
+    recorder = recorder or Recorder()
+    costs=validate_list(leg_costs,'leg costs',100)
+    for cost in costs:validate_integer(cost,'leg fuel',0,10000)
+    fuel=validate_integer(starting_fuel,'starting fuel',0,FUEL_CAPACITY * FUEL_SCALE)
+    if not costs:raise ValueError('Include the initial/final route leg.')
+    impossible={'feasible':False,'minStopTime':0,'buyAmounts':[0]*(len(costs)-1)}
+    if costs[0]>fuel:return impossible
+    states={fuel-costs[0]:0};parents=[]
+    for cost in costs[1:]:
+        next_states={};previous={}
+        for current,time in states.items():
+            for buy in range(min(REFUEL_LIMIT * FUEL_SCALE,FUEL_CAPACITY * FUEL_SCALE-current)+1):
+                recorder.count('states')
+                remaining=current+buy-cost
+                if remaining<0:continue
+                candidate=time+(REFUEL_SECONDS if buy else 0)
+                if candidate<next_states.get(remaining,float('inf')):
+                    next_states[remaining]=candidate;previous[remaining]=(current,buy)
+        parents.append(previous);states=next_states
+        if not states:return impossible
+    final=min(states,key=lambda current:(states[current],current))
+    time=states[final];purchases=[]
+    for previous in reversed(parents):
+        final,buy=previous[final];purchases.append(buy)
+    purchases.reverse()
+    return {'feasible':True,'minStopTime':time,'buyAmounts':purchases}
 
 
 def validate_items(items):

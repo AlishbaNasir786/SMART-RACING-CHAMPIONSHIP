@@ -6,6 +6,13 @@ The JSON names match the TypeScript app. The Python code uses normal snake_case.
 import math
 
 
+FUEL_CAPACITY = 100
+REFUEL_LIMIT = 40
+OPPONENT_REFUEL_THRESHOLD = 25
+REFUEL_SECONDS = 2
+FUEL_SCALE = 10
+
+
 ALGORITHMS = (
     "bfs",
     "dfs",

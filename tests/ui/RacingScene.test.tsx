@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, act } from '@testing-library/react';
+import { fireEvent, render, screen, act, waitFor } from '@testing-library/react';
+import { prepareLive, finishLive } from '../helpers/live';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RaceSession } from '../../src/ui/screens/racing/RaceSession';
 import { createDrivingDemo } from '../../src/ui/fixtures/driving-demo';
@@ -9,9 +10,9 @@ import { productionRaceSetupProvider } from '../../src/adapters';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('driving scene controls', () => {
-  it('shows a numbered gear and RPM during a live production race', () => {
-    const driver = productionRaceSetupProvider.createRace({ circuitId: 'circuit-grand-prix', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
-    driver.start(); driver.step(6);
+  it('shows a numbered gear and RPM during a live production race', async () => {
+    const driver = await productionRaceSetupProvider.createRace({ resourcePlanId: 'dp', circuitId: 'circuit-grand-prix', mode: 'quick', laps: 2, initialNitro: 3, eventsEnabled: false });
+    await driver.start(); await driver.step(6);
     const state = driver.getState(), player = state.cars.find(car => car.isHuman)!;
     expect(player.speedKph).toBeGreaterThan(5);
     render(<RaceScene state={state} playing showLabels onTogglePause={vi.fn()} onNitro={vi.fn()} nitroAvailable onToggleSound={vi.fn()} />);
@@ -20,8 +21,8 @@ describe('driving scene controls', () => {
     expect(screen.getByText(/RPM$/, { selector: '.rpm-line span' })).toBeInTheDocument();
     expect(screen.queryByText('TELEMETRY PENDING')).not.toBeInTheDocument();
   });
-  it('shows the pit countdown and clears it when refueling ends', () => {
-    const driver = createDrivingDemo(); driver.start(); driver.step(3.2);
+  it('shows the pit countdown and clears it when refueling ends', async () => {
+    const driver = createDrivingDemo(); await driver.start(); await driver.step(3.2);
     const state = driver.getState();
     const props = { playing: true, showLabels: true, onTogglePause: vi.fn(), onNitro: vi.fn(), nitroAvailable: false, onToggleSound: vi.fn() };
     const pit = { ...state, cars: state.cars.map(car => car.isHuman ? { ...car, refueling: true, refuelRemaining: 1.8, speedKph: 90 } : car) };
@@ -32,20 +33,21 @@ describe('driving scene controls', () => {
     rerender(<RaceScene {...props} state={state} />);
     expect(screen.queryByText(/remaining$/)).not.toBeInTheDocument();
   });
-  it('shows the chequered flag and actual finish state after a complete driving race', () => {
-    const driver = createDrivingDemo(); driver.start(); driver.step(120);
+  it('shows the chequered flag and actual finish state after a complete driving race', async () => {
+    const driver = await prepareLive(); await finishLive(driver);
     render(<RaceSession driver={driver} showLabels onViewResults={() => {}} />);
     expect(screen.getByText('CHEQUERED FLAG')).toBeInTheDocument();
     expect(screen.getByText(/Finish time/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restart session' })).toBeEnabled();
   });
 
-  it('changes cameras and delegates focused keyboard nitro while ignoring form fields', () => {
+  it('changes cameras and delegates focused keyboard nitro while ignoring form fields', async () => {
     vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
-    const driver = createDrivingDemo(); driver.start(); driver.step(3.2);
+    const driver = await prepareLive(); await driver.start(); await driver.step(3.2);
     render(<RaceSession driver={driver} showLabels onViewResults={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Resume session' }));
+    await screen.findByRole('button', { name: 'Pause session' });
     const viewport = screen.getByRole('group', { name: /^Racing viewport/ });
     expect(screen.getByRole('button', { name: 'Follow car' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Zoom racing camera in' }));
@@ -57,7 +59,7 @@ describe('driving scene controls', () => {
     fireEvent.keyDown(screen.getByLabelText('Camera car'), { code: 'KeyN' });
     expect(driver.getState().cars.find((car) => car.isHuman)?.nitro).toBe(3);
     fireEvent.keyDown(viewport, { code: 'KeyN' });
-    expect(driver.getState().cars.find((car) => car.isHuman)?.nitro).toBe(2);
+    await waitFor(() => expect(driver.getState().cars.find((car) => car.isHuman)?.nitro).toBe(2));
     expect(screen.getByRole('button', { name: 'Nitro engaged' })).toBeDisabled();
     fireEvent.keyDown(viewport, { code: 'Space' });
     expect(screen.getByRole('button', { name: 'Resume session' })).toBeEnabled();
